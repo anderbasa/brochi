@@ -5,8 +5,8 @@
 //
 // `id`     código ISO de dos letras: de ahí sale la bandera (emoji)
 // `cocina` en femenino, para "Cocina italiana", "cocina japonesa"...
-// `zona`   dónde hay: "bilbao", "bizkaia" (fuera de Bilbao) o "euskadi"
-//          (habría que ir a Vitoria o Donostia; la ruleta no los saca)
+// `zona`   dónde hay: "bilbao" o "bizkaia" (fuera de Bilbao). Nada de fuera
+//          de Bizkaia: solo lo que de verdad se puede ir a comer
 // `donde`  pista del pueblo o ciudad, si no es Bilbao
 // `pocos`  solo se encontraron uno o dos sitios: mejor mirar antes si siguen
 //
@@ -18,16 +18,13 @@ export const PAISES = [
   { id: "BO", nombre: "Bolivia", cocina: "boliviana", zona: "bilbao", pocos: true },
   { id: "CN", nombre: "China", cocina: "china", zona: "bilbao" },
   { id: "CO", nombre: "Colombia", cocina: "colombiana", zona: "bilbao" },
-  { id: "KR", nombre: "Corea", cocina: "coreana", zona: "bilbao", pocos: true },
   { id: "CU", nombre: "Cuba", cocina: "cubana", zona: "bilbao", pocos: true },
-  { id: "EG", nombre: "Egipto", cocina: "egipcia", zona: "bilbao", pocos: true },
   { id: "ES", nombre: "España", cocina: "española", zona: "bilbao" },
   { id: "US", nombre: "Estados Unidos", cocina: "americana", zona: "bilbao" },
   { id: "FR", nombre: "Francia", cocina: "francesa", zona: "bilbao" },
   { id: "GE", nombre: "Georgia", cocina: "georgiana", zona: "bilbao", pocos: true },
   { id: "GR", nombre: "Grecia", cocina: "griega", zona: "bilbao" },
   { id: "IN", nombre: "India", cocina: "india", zona: "bilbao" },
-  { id: "IE", nombre: "Irlanda", cocina: "irlandesa", zona: "bilbao", pocos: true },
   { id: "IT", nombre: "Italia", cocina: "italiana", zona: "bilbao" },
   { id: "JP", nombre: "Japón", cocina: "japonesa", zona: "bilbao" },
   { id: "LB", nombre: "Líbano", cocina: "libanesa", zona: "bilbao" },
@@ -35,8 +32,6 @@ export const PAISES = [
   { id: "MX", nombre: "México", cocina: "mexicana", zona: "bilbao" },
   { id: "NP", nombre: "Nepal", cocina: "nepalí", zona: "bilbao" },
   { id: "PE", nombre: "Perú", cocina: "peruana", zona: "bilbao" },
-  { id: "PT", nombre: "Portugal", cocina: "portuguesa", zona: "bilbao", pocos: true },
-  { id: "GB", nombre: "Reino Unido", cocina: "británica", zona: "bilbao", pocos: true },
   { id: "TH", nombre: "Tailandia", cocina: "tailandesa", zona: "bilbao" },
   { id: "TR", nombre: "Turquía", cocina: "turca", zona: "bilbao" },
   { id: "VE", nombre: "Venezuela", cocina: "venezolana", zona: "bilbao" },
@@ -44,18 +39,16 @@ export const PAISES = [
   // En Bizkaia, fuera de Bilbao
   { id: "AR", nombre: "Argentina", cocina: "argentina", zona: "bizkaia" },
   { id: "BR", nombre: "Brasil", cocina: "brasileña", zona: "bizkaia", donde: "Barakaldo" },
-  // En Euskadi (excursión)
-  { id: "IR", nombre: "Irán", cocina: "persa", zona: "euskadi", donde: "Vitoria" },
 ];
 
-// Lo que puede salir en la ruleta: lo que hay en Bilbao y en Bizkaia
-export const PAISES_RULETA = PAISES.filter((p) => p.zona !== "euskadi");
+// Lo que puede salir en la ruleta: todos (todo está en Bilbao o Bizkaia)
+export const PAISES_RULETA = PAISES;
 
 const POR_ID = new Map(PAISES.map((p) => [p.id, p]));
 
-// "en Bilbao", "en Bizkaia (Barakaldo)", "en Euskadi (Vitoria)"...
+// "en Bilbao", "en Bizkaia (Barakaldo)"...
 export function dondeHay(p) {
-  const zona = { bilbao: "en Bilbao", bizkaia: "en Bizkaia", euskadi: "en Euskadi" }[p.zona] || "";
+  const zona = { bilbao: "en Bilbao", bizkaia: "en Bizkaia" }[p.zona] || "";
   return zona + (p.donde ? ` (${p.donde})` : "") + (p.pocos ? " · pocos sitios" : "");
 }
 

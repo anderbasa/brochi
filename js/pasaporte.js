@@ -506,7 +506,7 @@ function abrirLista(reto, mes) {
   const yaUsados = usados(reto, mes);
   const buscar = el("input", { type: "search", class: "buscador", placeholder: "Buscar país o cocina", autocomplete: "off" });
   const lista = el("div", { class: "pp-paises" });
-  const otro = el("input", { type: "text", placeholder: "Otro país (Hawái, Escocia…)", maxlength: "40" });
+  const otro = el("input", { type: "text", placeholder: "Otro que encontréis por aquí", maxlength: "40" });
 
   const pintar = () => {
     const q = buscar.value.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");

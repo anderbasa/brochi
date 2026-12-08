@@ -39,8 +39,8 @@ NFC al móvil (la pegatina apunta a la URL de GitHub Pages).
   planes, recuerdos y fotos, y una página `recuerdos.html` para verlos sin
   internet. Se guarda en Archivos o iCloud Drive con el menú de compartir.
 - **Reto "Mundutik mahaira"** (del mundo a la mesa): un pasaporte con 12 sellos,
-  un país distinto cada mes, solo cocinas que hay en Bilbao o Bizkaia
-  (Irán, en Vitoria, solo a mano). El país sale de una ruleta (o a mano), se
+  un país distinto cada mes, solo cocinas que hay en Bilbao o Bizkaia.
+  El país sale de una ruleta (o a mano), se
   apunta como plan normal en la Lista y, al completarlo, el recuerdo va al
   mapa (con la bandera en el pin) y el pasaporte se sella con animación.
   Cada uno puntúa la cena (ranking), plato estrella y "¿repetiríamos?".
