@@ -102,7 +102,7 @@ export function renderMapa(cont) {
   }
 
   function iconoRecuerdo(r) {
-    const foto = r.fotos?.[0];
+    const foto = r.minis?.[0] || r.fotos?.[0];
     return L.divIcon({
       className: "pin-recuerdo",
       html: `<div class="pin-foto">${foto ? `<img src="${attr(foto)}" alt="">` : "<span>📸</span>"}</div>`,
@@ -141,7 +141,7 @@ export function renderMapa(cont) {
 
     // Solo se rehace si ha cambiado algo que se vea (si no, cada ❤️ o plan
     // nuevo devolveria el carrusel al principio)
-    const nueva = JSON.stringify(lista.map((r) => [r.id, r.titulo, r.fotos?.[0], r.ubicacion.lat, r.ubicacion.lng, r.ubicacion.texto]));
+    const nueva = JSON.stringify(lista.map((r) => [r.id, r.titulo, r.minis?.[0] || r.fotos?.[0], r.ubicacion.lat, r.ubicacion.lng, r.ubicacion.texto]));
     if (nueva === firma) return;
     firma = nueva;
 
@@ -149,7 +149,7 @@ export function renderMapa(cont) {
     marcadores.clear();
     grupo = crearGrupo();
     lista.forEach((r) => {
-      const m = L.marker([r.ubicacion.lat, r.ubicacion.lng], { icon: iconoRecuerdo(r), foto: r.fotos?.[0] });
+      const m = L.marker([r.ubicacion.lat, r.ubicacion.lng], { icon: iconoRecuerdo(r), foto: r.minis?.[0] || r.fotos?.[0] });
       m.on("click", () => { vibrar(10); seleccionar(r.id, { desplazar: true }); });
       marcadores.set(r.id, m);
       grupo.addLayer(m);
@@ -169,7 +169,7 @@ export function renderMapa(cont) {
       ));
     } else {
       lista.forEach((r) => {
-        const foto = r.fotos?.[0];
+        const foto = r.minis?.[0] || r.fotos?.[0];
         carrusel.append(el("button", { type: "button", class: "mc cristal", "data-id": r.id, onclick: () => tocarTarjeta(r.id) },
           foto ? el("img", { src: foto, alt: "", loading: "lazy" }) : el("div", { class: "mc-sin-foto", text: "📸" }),
           el("div", { class: "mc-txt" },
@@ -299,7 +299,7 @@ function listaSinSitio() {
     el("div", { class: "sin-sitio-lista" },
       ...lista.map((r) =>
         el("button", { type: "button", class: "fila-sin-sitio", onclick: () => ponerEnMapa(r) },
-          r.fotos?.[0] ? el("img", { src: r.fotos[0], alt: "", loading: "lazy" }) : el("span", { class: "sin-foto-mini", text: "📸" }),
+          r.fotos?.[0] ? el("img", { src: r.minis?.[0] || r.fotos[0], alt: "", loading: "lazy" }) : el("span", { class: "sin-foto-mini", text: "📸" }),
           el("span", { class: "fila-sin-sitio-txt" },
             el("strong", { text: r.titulo }),
             el("span", { text: [r.ubicacion?.texto, fechaLegible(fechaTS(r.creadoEn))].filter(Boolean).join(" · ") })

@@ -173,7 +173,7 @@ function tarjetaPlan(plan, i = 0, nuevo = false) {
   }
 
   const tarjeta = el("li", { class: "plan" + (plan.fotoRef ? " con-foto" : "") + (nuevo ? " nuevo" : ""), style: `--i:${i}` },
-    plan.fotoRef && el("div", { class: "plan-foto" }, el("img", { src: plan.fotoRef, alt: "", loading: "lazy" })),
+    plan.fotoRef && el("div", { class: "plan-foto" }, el("img", { src: plan.fotoRefMini || plan.fotoRef, alt: "", loading: "lazy" })),
     cuerpo,
     acciones
   );
@@ -226,7 +226,7 @@ function formPlan(plan = null) {
   let quitarFoto = false;
   const fotoActual = plan?.fotoRef
     ? el("div", { class: "foto-actual" },
-        el("img", { src: plan.fotoRef, alt: "" }),
+        el("img", { src: plan.fotoRefMini || plan.fotoRef, alt: "" }),
         el("button", { type: "button", class: "quita-foto", onclick: (e) => {
           quitarFoto = true;
           e.target.closest(".foto-actual").remove();

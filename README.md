@@ -31,6 +31,10 @@ NFC al móvil (la pegatina apunta a la URL de GitHub Pages).
 - **Abre al instante y sin red**: los planes, los recuerdos, las fotos ya
   vistas y las librerías se guardan en el móvil; lo que hagáis sin
   conexión se sube solo al volver.
+- **Fotos rápidas**: cada foto se sube con una miniatura (512 px, unas 10
+  veces más ligera) para listas, mapa e Inicio; la grande solo se descarga
+  al verla en grande. Las fotos antiguas se hacen su miniatura solas, por
+  detrás, la primera vez que se abre la app.
 - **Copia de seguridad** (al final de Inicio): un .zip con todos los
   planes, recuerdos y fotos, y una página `recuerdos.html` para verlos sin
   internet. Se guarda en Archivos o iCloud Drive con el menú de compartir.

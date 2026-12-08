@@ -57,7 +57,7 @@ import {
   signOut,
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { firebaseConfig, supabaseConfig } from "./config.js";
-import { subirImagen, borrarImagen, borrarCarpeta, cliente, firmarFotos, crudo, olvidarFirmas } from "./fotos.js";
+import { subirImagen, borrarImagen, borrarCarpeta, cliente, firmarFotos, crudo, olvidarFirmas, urlMini, faltaMini, fabricarMinis } from "./fotos.js";
 
 const app = initializeApp(firebaseConfig);
 // Planes y recuerdos guardados también en el móvil (IndexedDB): la app abre
@@ -188,16 +188,27 @@ function escuchar(nombre, callback, alFallar) {
   });
 }
 
+// Además de `fotos` y `fotoRef` (grandes), cada documento sale con
+// `minis` y `fotoRefMini`: las miniaturas, o la grande si aún no tiene.
 async function conFotosFirmadas(lista) {
-  const urls = lista.flatMap((d) => [...(d.fotos || []), ...(d.fotoRef ? [d.fotoRef] : [])]);
-  if (!urls.length) return lista;
-  const firmada = await firmarFotos(urls);
+  const grandes = lista.flatMap((d) => [...(d.fotos || []), ...(d.fotoRef ? [d.fotoRef] : [])]);
+  if (!grandes.length) return lista;
+  const firmada = await firmarFotos([...grandes, ...grandes.map(urlMini)]);
   const f = (u) => firmada.get(u) || u;
-  return lista.map((d) => ({
+  const faltan = [];
+  const mini = (u) => {
+    const m = firmada.get(urlMini(u));
+    if (m && m !== urlMini(u)) return m;
+    if (faltaMini(u)) faltan.push({ original: u, firmada: f(u) });
+    return f(u);
+  };
+  const res = lista.map((d) => ({
     ...d,
-    ...(d.fotos ? { fotos: d.fotos.map(f) } : {}),
-    ...(d.fotoRef ? { fotoRef: f(d.fotoRef) } : {}),
+    ...(d.fotos ? { fotos: d.fotos.map(f), minis: d.fotos.map(mini) } : {}),
+    ...(d.fotoRef ? { fotoRef: f(d.fotoRef), fotoRefMini: mini(d.fotoRef) } : {}),
   }));
+  if (faltan.length) fabricarMinis(faltan);
+  return res;
 }
 
 export function subscribePlanes(callback, alFallar) {

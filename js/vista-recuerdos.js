@@ -73,7 +73,7 @@ export function renderRecuerdos(cont) {
             const nuevo = conocidos && !conocidos.has(r.id);
             const tarjeta = el("button", { class: "cr" + (nuevo ? " nuevo" : ""), style: `--i:${i}`, onclick: () => detalle(r.id) },
               r.fotos && r.fotos[0]
-                ? el("img", { src: r.fotos[0], alt: "", loading: "lazy" })
+                ? el("img", { src: r.minis?.[0] || r.fotos[0], alt: "", loading: "lazy" })
                 : el("div", { class: "sin-foto", text: "📸" }),
               corazonMini(r),
               el("div", { class: "cr-txt" },
@@ -220,7 +220,7 @@ function detalle(id) {
     ...(r.fotos || []).map((url, i) =>
       el("div", { class: "foto-detalle" },
         el("img", {
-          src: url,
+          src: r.minis?.[i] || url,
           alt: "",
           onclick: (e) => abrirVisor(r.fotos, i, { titulo: r.titulo, origen: e.currentTarget }),
         }),

@@ -45,6 +45,7 @@ function calcular(anio) {
   const cumplidos = store.planes.filter((p) => p.estado === "hecho" && delAnio(p.completadoEn));
   const nuevos = store.planes.filter((p) => delAnio(p.creadoEn)).length;
   const fotos = recuerdos.flatMap((r) => r.fotos || []);
+  const minis = recuerdos.flatMap((r) => (r.fotos || []).map((u, i) => r.minis?.[i] || u));
 
   const meses = Array(12).fill(0);
   recuerdos.forEach((r) => meses[fechaTS(r.creadoEn).getMonth()]++);
@@ -79,7 +80,7 @@ function calcular(anio) {
     .sort((a, b) => a.fechaObjetivo.localeCompare(b.fechaObjetivo))[0] || null;
 
   return {
-    anio, recuerdos, cumplidos: cumplidos.length, nuevos, fotos,
+    anio, recuerdos, cumplidos: cumplidos.length, nuevos, fotos, minis,
     meses, maxMes, mesTop: maxMes > 0 ? meses.indexOf(maxMes) : -1,
     cat: CATEGORIAS.find((c) => c.id === catId), catN,
     sitios, nSitios: sitios.length || puntos.length, distMax,
@@ -151,7 +152,7 @@ function crearDiapos(d, anios, acciones) {
       texto("h-grande", plural(d.recuerdos.length, "recuerdo", "recuerdos"), 0.4),
       d.fotos.length && texto("h-sub", `y ${d.fotos.length} ${plural(d.fotos.length, "foto", "fotos")} para no olvidar nada`, 0.55),
       d.fotos.length && el("div", { class: "h-polaroids" },
-        ...d.fotos.slice(0, 5).map((url, i) =>
+        ...d.minis.slice(0, 5).map((url, i) =>
           el("div", { class: "h-pol", style: `--x:${POS[i][0]}%;--y:${POS[i][1]}px;--g:${POS[i][2]}deg;--d:${0.8 + i * 0.14}s` },
             el("img", { src: url, alt: "" })
           )

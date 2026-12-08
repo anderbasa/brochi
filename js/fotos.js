@@ -13,6 +13,7 @@
 
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { supabaseConfig } from "./config.js";
+import { comprimirImagen } from "./imagenes.js";
 
 const BUCKET = "fotos";
 const MAX_BYTES = 5 * 1024 * 1024; // coincide con el límite de tamaño del bucket
@@ -37,10 +38,13 @@ export async function subirImagen(blob, path) {
   if (blob.size > MAX_BYTES) {
     throw new Error("La foto sigue pesando demasiado incluso comprimida (máx. 5 MB).");
   }
-  const { error } = await cliente().storage.from(BUCKET).upload(path, blob, {
-    contentType: "image/jpeg",
-    upsert: true,
-  });
+  const subir = (b, p) => cliente().storage.from(BUCKET).upload(p, b, { contentType: "image/jpeg", upsert: true });
+  // la foto y su miniatura a la vez; si la miniatura falla, no pasa nada:
+  // se fabricará luego sola (ver fabricarMinis)
+  const [{ error }] = await Promise.all([
+    subir(blob, path),
+    comprimirImagen(blob, MINI).then((m) => subir(m, rutaMini(path))).catch(() => {}),
+  ]);
   if (error) throw error;
   const { data } = cliente().storage.from(BUCKET).getPublicUrl(path);
   return data.publicUrl;
@@ -50,10 +54,62 @@ export async function borrarImagen(url) {
   const path = pathDesdeUrl(url);
   if (!path) return;
   try {
-    await cliente().storage.from(BUCKET).remove([path]);
+    await cliente().storage.from(BUCKET).remove([path, rutaMini(path)]);
   } catch (_) {
     // si la foto ya no existe, no pasa nada
   }
+}
+
+// ---- Miniaturas ----
+// Cada foto tiene al lado una versión pequeña ("….mini.jpg", 512 px, unas
+// 10 veces más ligera) para las listas, el mapa e Inicio. La grande solo se
+// descarga al verla en grande (visor, compartir, resumen, copia).
+const MINI = { maxLado: 512, calidad: 0.74 };
+function rutaMini(path) {
+  return /\.jpe?g$/i.test(path) ? path.replace(/\.jpe?g$/i, ".mini.jpg") : path + ".mini.jpg";
+}
+export function urlMini(url) {
+  const path = pathDesdeUrl(url);
+  return path ? cliente().storage.from(BUCKET).getPublicUrl(rutaMini(path)).data.publicUrl : url;
+}
+
+// Las fotos subidas antes de existir las miniaturas no tienen la suya: al
+// pedir su enlace, Supabase dice que no existe (se apunta en sinMini, para
+// no volver a preguntar en cada cambio). Entonces se enseña la grande y,
+// por detrás y de una en una, se fabrica la miniatura y se sube. La próxima
+// vez que se abra la app ya sale la pequeña.
+const sinMini = new Set();
+export function faltaMini(url) {
+  const path = pathDesdeUrl(url);
+  return !!path && sinMini.has(rutaMini(path));
+}
+const enCola = new Map(); // ruta de la miniatura → enlace de la grande
+let fabricando = false;
+export function fabricarMinis(pares) {
+  for (const { original, firmada } of pares) {
+    const path = pathDesdeUrl(original);
+    if (path && firmada !== original) enCola.set(rutaMini(path), firmada);
+  }
+  if (fabricando || !enCola.size) return;
+  fabricando = true;
+  setTimeout(async () => {
+    try {
+      for (const [mini, firmada] of enCola) {
+        enCola.delete(mini);
+        if (!navigator.onLine) break;
+        const resp = await fetch(firmada, { mode: "cors" });
+        if (!resp.ok) continue;
+        const blob = await comprimirImagen(await resp.blob(), MINI);
+        const { error } = await cliente().storage.from(BUCKET).upload(mini, blob, { contentType: "image/jpeg", upsert: true });
+        if (error) { console.warn("Miniatura", mini, error); break; }
+        sinMini.delete(mini);
+      }
+    } catch (e) {
+      console.warn("No se pudieron hacer las miniaturas", e);
+    } finally {
+      fabricando = false;
+    }
+  }, 3000); // que primero se pinte la app
 }
 
 // Borra todos los archivos directamente dentro de un "prefijo" (carpeta),
@@ -106,14 +162,17 @@ export async function firmarFotos(urls) {
     const p = pathDesdeUrl(u);
     if (p) paths.set(u, p);
   }
-  const faltan = [...new Set(paths.values())].filter((p) => !vigente(p));
+  const faltan = [...new Set(paths.values())].filter((p) => !vigente(p) && !sinMini.has(p));
   if (faltan.length) {
     try {
       const hasta = Date.now() + VIDA * 1000;
       for (let i = 0; i < faltan.length; i += 100) {
         const { data, error } = await cliente().storage.from(BUCKET).createSignedUrls(faltan.slice(i, i + 100), VIDA);
         if (error) throw error;
-        for (const x of data || []) if (x.signedUrl && !x.error) firmadas.set(x.path, { url: x.signedUrl, hasta });
+        for (const x of data || []) {
+          if (x.signedUrl && !x.error) firmadas.set(x.path, { url: x.signedUrl, hasta });
+          else if (x.path && x.path.endsWith(".mini.jpg")) sinMini.add(x.path);
+        }
       }
       // las caducadas que ya no se usan, fuera; y a guardar
       for (const [p, f] of firmadas) if (f.hasta < Date.now()) firmadas.delete(p);

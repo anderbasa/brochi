@@ -355,7 +355,7 @@ function renderHome(cont) {
           ),
           el("div", { class: "tarjeta-recuerdo-mini" },
             memoria.fotos && memoria.fotos[0]
-              ? el("img", { src: memoria.fotos[0], alt: "", loading: "lazy" })
+              ? el("img", { src: memoria.minis?.[0] || memoria.fotos[0], alt: "", loading: "lazy" })
               : el("div", { class: "sin-foto-mini", text: "📸" }),
             el("div", { class: "tarjeta-recuerdo-mini-txt" },
               el("strong", { text: memoria.titulo }),
@@ -422,7 +422,7 @@ function renderHome(cont) {
           ),
           el("a", { href: "#recuerdos", class: "tarjeta-recuerdo-mini" },
             ultimo.fotos && ultimo.fotos[0]
-              ? el("img", { src: ultimo.fotos[0], alt: "", loading: "lazy" })
+              ? el("img", { src: ultimo.minis?.[0] || ultimo.fotos[0], alt: "", loading: "lazy" })
               : el("div", { class: "sin-foto-mini", text: "📸" }),
             el("div", { class: "tarjeta-recuerdo-mini-txt" },
               el("strong", { text: ultimo.titulo }),
