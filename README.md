@@ -1,7 +1,8 @@
 # A♥N · Nuestra lista
 
 Web privada de pareja, inspirada en *Brochi: couple bucket list*, pero sin
-cuentas, sin cuotas y solo para nosotros dos. Se abre acercando una pegatina
+cuotas y solo para nosotros dos (cada uno entra con su cuenta una vez por
+móvil, y nadie más puede ver nada: ver el paso 2b). Se abre acercando una pegatina
 NFC al móvil (la pegatina apunta a la URL de GitHub Pages).
 
 - **Lista de deseos** compartida: planes con nota, categoría, fecha y foto.
@@ -25,6 +26,14 @@ NFC al móvil (la pegatina apunta a la URL de GitHub Pages).
   misma fecha en años anteriores), countdown grande del próximo plan con
   fecha, la tarjeta de "Nuestro año", último recuerdo, contadores,
   "🎲 Sorpréndeme" (plan pendiente al azar) y "🎞️ Recuerdo al azar".
+- **Privada de verdad**: hay que entrar con correo y contraseña (una vez
+  por móvil) y las fotos solo se ven con enlaces firmados que caducan.
+- **Abre al instante y sin red**: los planes, los recuerdos, las fotos ya
+  vistas y las librerías se guardan en el móvil; lo que hagáis sin
+  conexión se sube solo al volver.
+- **Copia de seguridad** (al final de Inicio): un .zip con todos los
+  planes, recuerdos y fotos, y una página `recuerdos.html` para verlos sin
+  internet. Se guarda en Archivos o iCloud Drive con el menú de compartir.
 - **Modo oscuro automático** (sigue el ajuste del sistema del móvil).
 - **Hecha para iPhone**: icono con vuestro monograma A♥N, pantalla de carga
   propia que enlaza con una animación de "latido" al abrir, la app a
@@ -104,10 +113,12 @@ la capa gratuita. Supabase ofrece un almacenamiento de archivos equivalente
 sin pedir tarjeta, así que las fotos viven ahí y los planes/recuerdos
 siguen en Firestore. Es un servicio más que gestionar, pero cero tarjetas.
 
-> Su plan gratuito **pausa el proyecto tras ~1 semana sin actividad**. Si
-> un día las fotos no cargan, entra en supabase.com, abre el proyecto y
-> pulsa **Restore/Resume** (un clic, no se pierde nada) — vuelve a
-> funcionar en un minuto.
+> Su plan gratuito **pausa el proyecto tras ~1 semana sin actividad**. Para
+> que no pase, la tarea `.github/workflows/despertar-supabase.yml` le hace
+> una consulta cada 3 días (gratis, con GitHub Actions; se ve en la pestaña
+> **Actions** del repo). Si aun así un día las fotos no cargan, entra en
+> supabase.com, abre el proyecto y pulsa **Restore/Resume** (un clic, no se
+> pierde nada).
 
 ### 2.1. Crear el proyecto
 1. Entra en **https://supabase.com** y crea una cuenta gratis (con GitHub
@@ -304,6 +315,7 @@ brochi/
 │   ├── resumen-anual.js    → "Nuestro año" en historias
 │   ├── visor.js            → visor de fotos a pantalla completa
 │   ├── avisos.js           → avisos en directo de lo que hace el otro
+│   ├── copia.js            → copia de seguridad (.zip hecho en el móvil)
 │   └── compartir.js        → tarjeta para compartir un recuerdo
 ├── icons/
 │   ├── icon-*.png · apple-touch-icon.png · favicon.png → el icono A♥N
