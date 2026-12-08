@@ -1162,7 +1162,7 @@ a.hero-cuenta:active, a.bloque:active, a.tarjeta-recuerdo-mini:active { transfor
 .copia-barra.visible { display: block; }
 .copia-barra span { display: block; height: 100%; width: 0; background: var(--terracota); border-radius: inherit; transition: width .25s ease; }
 
-/* ---- Reto: "La vuelta al mundo en 12 cenas" (js/pasaporte.js) ---- */
+/* ---- Reto: "Mundutik mahaira" (js/pasaporte.js) ---- */
 .tarjeta-reto, .album-reto {
   width: 100%; display: flex; align-items: center; gap: 14px; margin-bottom: 16px;
   padding: 14px 16px; border-radius: var(--radio); cursor: pointer; text-align: left; font: inherit; color: var(--tinta);
@@ -1207,6 +1207,8 @@ html.con-pasaporte { overflow: hidden; }
 .pp-cuerpo { max-width: 520px; margin: 0 auto; padding-top: 30px; }
 .pp-eti { margin: 6px 0 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--terracota); }
 .pp-titulo { margin: 2px 0 10px; font-family: "Fraunces", serif; font-style: italic; font-size: 30px; line-height: 1.12; }
+.pp-titulo:has(+ .pp-lema) { margin-bottom: 2px; }
+.pp-lema { margin: 0 0 12px; font-size: 14px; color: var(--tinta-suave); }
 .pp-progreso { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--tinta-suave); margin-bottom: 22px; }
 .pp-barra { flex: 1; height: 6px; border-radius: 3px; background: var(--chip-bg); overflow: hidden; }
 .pp-barra span { display: block; height: 100%; border-radius: inherit; background: var(--terracota); transition: width .8s var(--muelle); }

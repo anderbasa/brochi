@@ -213,7 +213,7 @@ function crearDiapos(d, anios, acciones) {
     ]));
   }
 
-  // 6b. La vuelta al mundo (reto de países)
+  // 6b. Mundutik mahaira (reto de países)
   if (d.vuelta) {
     const v = d.vuelta;
     lista.push(diapo("mundo", () => [

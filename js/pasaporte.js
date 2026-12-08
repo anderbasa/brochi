@@ -1,4 +1,4 @@
-// "La vuelta al mundo en 12 cenas": un reto de un año, un país distinto
+// "Mundutik mahaira" (del mundo a la mesa): un reto de un año, un país distinto
 // cada mes. Es un pasaporte con 12 sellos:
 // - libre: aún no hay país para ese mes
 // - elegido: ya hay país (y su plan en la Lista), falta ir
@@ -10,14 +10,15 @@
 
 import { store } from "./app.js";
 import { PERSONAS } from "./config.js";
-import { el, limpiar, abrirModal, cerrarModal, aviso, mensajeError, vibrar, fechaTS } from "./ui.js";
+import { el, limpiar, abrirModal, cerrarModal, aviso, mensajeError, vibrar, fechaTS, diasHasta } from "./ui.js";
 import { crearReto, elegirPaisDelMes, apuntarEnMes } from "./firebase.js";
 import { PAISES, PAISES_RULETA, bandera, datosPais, dondeHay } from "./paises.js";
 import { formRecuerdo } from "./vista-lista.js";
 import { verRecuerdo } from "./vista-recuerdos.js";
 import { verEnMapa } from "./vista-mapa.js";
 
-export const TITULO_RETO = "La vuelta al mundo en 12 cenas";
+export const TITULO_RETO = "Mundutik mahaira"; // "del mundo a la mesa"
+export const LEMA_RETO = "Del mundo a la mesa · 12 cenas, 12 países";
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const CORTOS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 const GIRO = [-8, 6, -4, 9, -6, 3, -9, 5, -3, 8, -5, 4]; // inclinación de cada sello
@@ -80,8 +81,12 @@ function cuandoTexto(reto, mes) {
   const hoy = mesDeHoy(reto);
   if (hoy < mes) return `Para ${MESES[mes]}`;
   if (hoy > mes) return `Pendiente de ${MESES[mes]}`;
-  const dias = Math.ceil((new Date(reto.anio, mes + 1, 0, 23, 59) - new Date()) / 864e5);
-  return dias <= 1 ? `¡Hoy es el último día de ${MESES[mes]}!` : `Quedan ${dias} días de ${MESES[mes]}`;
+  // los mismos días que la cuenta atrás de Inicio (hasta el último día del mes)
+  const fin = new Date(reto.anio, mes + 1, 0);
+  const dias = diasHasta(`${fin.getFullYear()}-${fin.getMonth() + 1}-${fin.getDate()}`);
+  if (dias <= 0) return `¡Hoy es el último día de ${MESES[mes]}!`;
+  if (dias === 1) return `Mañana es el último día de ${MESES[mes]}`;
+  return `Quedan ${dias} días de ${MESES[mes]}`;
 }
 
 // Países ya usados en el reto (para no repetir), menos el del propio mes
@@ -101,7 +106,7 @@ export function tarjetaRetoInicio() {
       el("span", { class: "tr-txt" },
         el("span", { class: "tr-eti", text: "Nuevo reto" }),
         el("strong", { text: TITULO_RETO }),
-        el("span", { class: "tr-sub", text: `Un país distinto cada mes de ${anioObjetivo()}` })
+        el("span", { class: "tr-sub", text: `12 cenas, 12 países en ${anioObjetivo()}` })
       ),
       el("span", { class: "tr-flecha", "aria-hidden": "true", text: "›" })
     );
@@ -112,7 +117,7 @@ export function tarjetaRetoInicio() {
   if (m === null) {
     eti = `Pasaporte ${reto.anio}`;
     titulo = "¡12 de 12 países! 🎉";
-    sub = "La vuelta al mundo, completada";
+    sub = "El mundo entero, a la mesa";
   } else {
     const s = estadoMes(reto, m);
     eti = mesDeHoy(reto) < 0 ? `Pasaporte ${reto.anio} · empieza en enero` : "Próximo destino";
@@ -212,7 +217,8 @@ function pintarPasaporte(cuerpo, primera) {
 
   cuerpo.append(
     el("p", { class: "pp-eti", text: `Pasaporte ${reto.anio}` }),
-    el("h1", { class: "pp-titulo", text: reto.titulo || TITULO_RETO }),
+    el("h1", { class: "pp-titulo", text: TITULO_RETO }),
+    el("p", { class: "pp-lema", text: LEMA_RETO }),
     el("div", { class: "pp-progreso" },
       el("div", { class: "pp-barra" }, el("span", { style: `width:${(n / 12) * 100}%` })),
       el("span", { text: `${n} de 12 países` })
@@ -243,7 +249,7 @@ function pintarPasaporte(cuerpo, primera) {
   if (toca !== null) cuerpo.append(tarjetaQueToca(reto, toca));
   else cuerpo.append(el("div", { class: "pp-fin" },
     el("p", { class: "pp-fin-emoji", text: "🎉" }),
-    el("strong", { text: "¡La vuelta al mundo, completada!" }),
+    el("strong", { text: "¡Pasaporte completo!" }),
     el("span", { text: "12 países en 12 meses. Menudo año." })
   ));
 
@@ -329,6 +335,7 @@ function pintarIntro(cuerpo) {
     el("p", { class: "pp-intro-globo", text: "🌍" }),
     el("p", { class: "pp-eti", text: `Reto ${anio}` }),
     el("h1", { class: "pp-titulo", text: TITULO_RETO }),
+    el("p", { class: "pp-lema", text: LEMA_RETO }),
     el("p", { class: "sub", text: "Un día al mes, a comer o a cenar a un sitio de un país distinto. Doce meses, doce países y un pasaporte que se va llenando de sellos." }),
     el("ul", { class: "pp-reglas" },
       el("li", { text: "🎲 Cada mes, el país sale de una ruleta (o lo elegís vosotros)." }),

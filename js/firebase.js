@@ -223,7 +223,7 @@ export function subscribeRetos(callback, alFallar) {
   return escuchar("retos", callback, alFallar);
 }
 
-// ---- Retos: "La vuelta al mundo en 12 cenas" -----------------------------
+// ---- Retos: "Mundutik mahaira" (del mundo a la mesa) ------------------
 //
 //   retos/{id}
 //     tipo       "paises"

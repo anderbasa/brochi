@@ -1,4 +1,4 @@
-// Países (y sus cocinas) para el reto "La vuelta al mundo en 12 cenas".
+// Países (y sus cocinas) para el reto "Mundutik mahaira".
 // Solo están los que se pueden comer cerca de casa: buscado en diciembre de
 // 2026 en guías y webs de restaurantes de Bilbao y Bizkaia (sin nombres de
 // sitios: eso lo elegís vosotros).

@@ -398,7 +398,7 @@ function renderHome(cont) {
       }
     }
 
-    // Reto del año: "La vuelta al mundo en 12 cenas" (js/pasaporte.js)
+    // Reto del año: "Mundutik mahaira" (js/pasaporte.js)
     cont.append(tarjetaRetoInicio());
 
     // "Nuestro año": el resumen en historias del año más reciente con datos

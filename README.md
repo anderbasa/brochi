@@ -38,7 +38,7 @@ NFC al móvil (la pegatina apunta a la URL de GitHub Pages).
 - **Copia de seguridad** (al final de Inicio): un .zip con todos los
   planes, recuerdos y fotos, y una página `recuerdos.html` para verlos sin
   internet. Se guarda en Archivos o iCloud Drive con el menú de compartir.
-- **Reto "La vuelta al mundo en 12 cenas"**: un pasaporte con 12 sellos,
+- **Reto "Mundutik mahaira"** (del mundo a la mesa): un pasaporte con 12 sellos,
   un país distinto cada mes, solo cocinas que hay en Bilbao o Bizkaia
   (Irán, en Vitoria, solo a mano). El país sale de una ruleta (o a mano), se
   apunta como plan normal en la Lista y, al completarlo, el recuerdo va al
