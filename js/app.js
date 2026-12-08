@@ -2,7 +2,8 @@
 // (planes y recuerdos) que se mantiene sincronizado en vivo con Firestore.
 
 import { PERSONAS, CATEGORIAS, FECHA_INICIO } from "./config.js";
-import { isConfigured, firebaseListo, supabaseListo, subscribePlanes, subscribeRecuerdos, haySesion, entrar } from "./firebase.js";
+import { isConfigured, firebaseListo, supabaseListo, subscribePlanes, subscribeRecuerdos, haySesion, entrar, salir } from "./firebase.js";
+import { abrirCopia } from "./copia.js";
 import { resolverDesdeURL, guardarPersona, otra } from "./identidad.js";
 import {
   el,
@@ -11,6 +12,7 @@ import {
   cerrarModal,
   vibrar,
   aviso,
+  confirmar,
   skeleton,
   fechaTS,
   fechaLegible,
@@ -65,6 +67,12 @@ function iniciar(persona) {
   window.addEventListener("hashchange", router);
   router();
   setTimeout(quitarArranque, 2500); // por si no hay red: no dejar la capa puesta
+}
+
+async function cerrarSesion() {
+  if (!(await confirmar("¿Cerrar la sesión en este móvil? Para volver a entrar hará falta el correo y la contraseña.", { textoOk: "Cerrar sesión" }))) return;
+  await salir();
+  location.reload();
 }
 
 function errorDatos(err) {
@@ -442,6 +450,15 @@ function renderHome(cont) {
       }
       if (acciones.childNodes.length) cont.append(acciones);
     }
+
+    // Al final, discreto: copia de seguridad y cerrar sesión
+    cont.append(el("footer", { class: "pie-home" },
+      el("button", {
+        type: "button", class: "pie-boton",
+        onclick: () => abrirCopia({ planes: store.planes, recuerdos: store.recuerdos }),
+      }, "💾 Copia de seguridad"),
+      el("button", { type: "button", class: "pie-boton", onclick: cerrarSesion }, "Cerrar sesión")
+    ));
   };
 
   const pendientesN = () => store.planes.filter((p) => p.estado === "pendiente").length;

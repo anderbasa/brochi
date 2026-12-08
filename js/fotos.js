@@ -68,6 +68,7 @@ export async function borrarCarpeta(prefijo) {
 
 // Ruta dentro del bucket, venga la URL guardada o la firmada
 const RUTA = new RegExp(`/object/(?:public|sign)/${BUCKET}/([^?#]+)`);
+export { pathDesdeUrl as rutaFoto };
 function pathDesdeUrl(url) {
   const m = RUTA.exec(String(url || ""));
   return m ? decodeURIComponent(m[1]) : null;
@@ -129,4 +130,6 @@ export async function firmarFotos(urls) {
 export function olvidarFirmas() {
   firmadas.clear();
   localStorage.removeItem(CLAVE);
+  // y las fotos guardadas en el movil por el service worker (sw.js)
+  if ("caches" in window) caches.delete("brochi-fotos").catch(() => {});
 }

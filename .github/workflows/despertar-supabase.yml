@@ -1,0 +1,45 @@
+# Mantiene despierto el proyecto de Supabase (fotos).
+#
+# Su plan gratuito pausa el proyecto tras ~1 semana sin uso, y entonces las
+# fotos no cargan hasta reactivarlo a mano. Esta tarea le hace una consulta
+# cada 3 días, gratis (GitHub Actions no cuesta nada en un repo público).
+#
+# La clave es la "publishable" de js/config.js, que ya es pública. Con el
+# bucket privado la consulta no ve ninguna foto (devuelve una lista vacía),
+# pero cuenta como actividad, que es lo único que hace falta.
+#
+# GitHub apaga las tareas programadas de un repo tras 60 días sin commits:
+# el último paso la vuelve a "activar", lo que reinicia esa cuenta.
+
+name: Mantener Supabase despierto
+
+on:
+  schedule:
+    - cron: "17 6 */3 * *" # cada 3 días, a las 6:17 UTC
+  workflow_dispatch: # y a mano, desde la pestaña Actions
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  despertar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Una consulta a Supabase
+        env:
+          URL: https://clmavzyscvgjpjewnfoj.supabase.co
+          KEY: sb_publishable_gvbeeyIWRk6CzKZsbQw8mg_3Xi1vev0
+        run: |
+          curl -sS --fail-with-body -o /dev/null -w "storage: %{http_code}\n" -X POST "$URL/storage/v1/object/list/fotos" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+            -d '{"prefix":"","limit":1}'
+          curl -sS -o /dev/null -w "auth: %{http_code}\n" "$URL/auth/v1/health" -H "apikey: $KEY"
+
+      - name: Que GitHub no apague esta tarea
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -sS --fail-with-body -o /dev/null -w "enable: %{http_code}\n" -X PUT \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/despertar-supabase.yml/enable"

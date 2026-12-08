@@ -1153,3 +1153,11 @@ a.hero-cuenta:active, a.bloque:active, a.tarjeta-recuerdo-mini:active { transfor
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ---- Pie de Inicio: copia de seguridad y cerrar sesion ---- */
+.pie-home { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 18px; margin: 34px 0 6px; }
+.pie-boton { background: none; border: 0; padding: 8px 4px; font: inherit; font-size: 14px; color: var(--tinta-suave); cursor: pointer; }
+.pie-boton:active { opacity: .55; }
+.copia-barra { height: 6px; border-radius: 3px; background: var(--chip-bg); overflow: hidden; display: none; }
+.copia-barra.visible { display: block; }
+.copia-barra span { display: block; height: 100%; width: 0; background: var(--terracota); border-radius: inherit; transition: width .25s ease; }

@@ -1,6 +1,10 @@
-// Cachea el "cascarón" (HTML/CSS/JS/iconos) para abrir rápido y offline.
-// Los datos (Firestore) y las fotos (Storage) nunca pasan por aquí: siempre red.
-const CACHE = "brochi-v13";
+// Cachea el "cascarón" (HTML/CSS/JS/iconos) para abrir rápido y offline,
+// las librerías de fuera (Firebase, Supabase, Leaflet, fuentes) y las fotos.
+// Los datos (Firestore) no pasan por aquí: Firestore guarda su propia copia
+// en el móvil (ver firebase.js).
+const CACHE = "brochi-v14";
+const FOTOS = "brochi-fotos"; // aparte: no se borra al publicar otra versión
+const LIBRERIAS = ["www.gstatic.com", "cdn.jsdelivr.net", "unpkg.com", "cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com"];
 // Ojo: si un archivo de esta lista no existe, addAll() falla y el service
 // worker entero no se instala. Mantenerla al dia al renombrar/borrar.
 const ASSETS = [
@@ -10,6 +14,7 @@ const ASSETS = [
   "./js/app.js",
   "./js/avisos.js",
   "./js/compartir.js",
+  "./js/copia.js",
   "./js/mapa-comun.js",
   "./js/resumen-anual.js",
   "./js/selector-mapa.js",
@@ -38,7 +43,7 @@ self.addEventListener("install", (e) => {
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== FOTOS).map((k) => caches.delete(k))))
   );
   self.clients.claim();
 });
@@ -46,7 +51,47 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const { request } = e;
   if (request.method !== "GET") return;
-  if (new URL(request.url).origin !== location.origin) return; // deja pasar Firebase, Leaflet, fuentes
+  const url = new URL(request.url);
+
+  // Fotos (enlaces firmados de Supabase): primero las del móvil. Se guardan
+  // por su ruta, sin el token del enlace, que cambia cada semana; así una
+  // foto se descarga una sola vez. Se piden siempre en modo "cors" para que
+  // también valgan para dibujarlas (compartir, resumen, copia).
+  if (url.hostname.endsWith(".supabase.co") && url.pathname.includes("/storage/v1/object/sign/fotos/")) {
+    const clave = url.origin + url.pathname;
+    e.respondWith(
+      caches.open(FOTOS).then(async (c) => {
+        const guardada = await c.match(clave);
+        if (guardada) return guardada;
+        const resp = await fetch(request.url, { mode: "cors", credentials: "omit" });
+        if (resp.ok) c.put(clave, resp.clone());
+        return resp;
+      })
+    );
+    return;
+  }
+
+  // Librerías de fuera: lo guardado al momento y, por detrás, se actualiza
+  // para la próxima vez. Sin esto, sin red la app no podría arrancar.
+  if (LIBRERIAS.includes(url.hostname)) {
+    e.respondWith(
+      caches.open(CACHE).then(async (c) => {
+        const guardada = await c.match(request);
+        const deRed = fetch(request).then((resp) => {
+          if (resp.ok || resp.type === "opaque") c.put(request, resp.clone());
+          return resp;
+        });
+        if (guardada) {
+          e.waitUntil(deRed.catch(() => {}));
+          return guardada;
+        }
+        return deRed;
+      })
+    );
+    return;
+  }
+
+  if (url.origin !== location.origin) return; // el resto (Firebase, Supabase, mapas) va directo
 
   // Red primero (para recibir cambios), caché como respaldo sin conexión.
   // `cache: "no-store"` es importante: sin esto, un `fetch()` normal puede

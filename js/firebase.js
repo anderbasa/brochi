@@ -35,6 +35,11 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import {
   getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  terminate,
+  clearIndexedDbPersistence,
   collection,
   doc,
   addDoc,
@@ -55,7 +60,17 @@ import { firebaseConfig, supabaseConfig } from "./config.js";
 import { subirImagen, borrarImagen, borrarCarpeta, cliente, firmarFotos, crudo, olvidarFirmas } from "./fotos.js";
 
 const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
+// Planes y recuerdos guardados también en el móvil (IndexedDB): la app abre
+// al instante con lo último que vio y funciona sin red; lo que hagáis sin
+// conexión se sube solo al volver. Si el navegador no lo permite (modo
+// privado muy estricto), se sigue como antes, solo en memoria.
+let db;
+try {
+  db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+} catch (e) {
+  console.warn("Firestore sin caché local", e);
+  db = getFirestore(app);
+}
 // initializeAuth en vez de getAuth: sin el código de las ventanas de
 // "Entrar con Google" (aquí solo hay correo y contraseña), que pesa y en la
 // app de la pantalla de inicio del iPhone no hace falta.
@@ -117,9 +132,15 @@ export async function entrar(correo, clave) {
   throw new Error(`Esta cuenta no está bien creada en ${errFb ? "Firebase" : "Supabase"} (tiene que tener el mismo correo y contraseña en los dos).`);
 }
 
+// Cierra la sesión en los dos sitios y borra del móvil lo guardado (datos,
+// enlaces y fotos). Después hay que recargar la página.
 export async function salir() {
   olvidarFirmas();
   await Promise.allSettled([signOut(auth), cliente().auth.signOut()]);
+  try {
+    await terminate(db);
+    await clearIndexedDbPersistence(db);
+  } catch (_) {}
 }
 
 // ---- Lectura en vivo -------------------------------------------------------
@@ -155,7 +176,10 @@ function escuchar(nombre, callback, alFallar) {
       : snap.docChanges()
           .filter((c) => !c.doc.metadata.hasPendingWrites)
           .map((c) => ({ tipo: c.type, id: c.doc.id, datos: c.doc.data() }));
-    primera = false;
+    // Lo primero suele llegar de la copia del móvil y luego lo del servidor:
+    // hasta tener lo del servidor no se avisa de nada (si no, al abrir la
+    // app saldría un aviso por cada cosa cambiada desde la última vez).
+    if (!snap.metadata.fromCache) primera = false;
     const lista = ordenados(snap);
     cola = cola.then(async () => callback(await conFotosFirmadas(lista), cambios)).catch(console.error);
   }, (err) => {
