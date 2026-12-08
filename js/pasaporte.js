@@ -173,12 +173,37 @@ export function abrirPasaporte() {
     el("button", { type: "button", class: "pp-cerrar", "aria-label": "Cerrar", onclick: cerrarPasaporte }, "✕"),
     cuerpo
   );
-  document.body.append(capa);
+  const esta = capa;
+  document.body.append(esta);
   document.documentElement.classList.add("con-pasaporte");
-  capa.getBoundingClientRect();
-  capa.classList.add("visible");
-  let primera = true;
-  const pintar = () => { pintarPasaporte(cuerpo, primera); primera = false; };
+  esta.getBoundingClientRect();
+  esta.classList.add("visible");
+  // Ya arriba del todo, la app de detrás no se ve: se oculta para que el
+  // móvil no la siga dibujando mientras se desliza el pasaporte
+  const tapar = () => { if (capa === esta) document.documentElement.classList.add("pp-tapado"); };
+  esta.addEventListener("transitionend", (e) => e.target === esta && tapar());
+  setTimeout(tapar, 650);
+
+  // Solo se repinta si cambia algo del reto (no con cualquier cambio de
+  // planes o fotos), y nunca mientras se está deslizando: repintar a mitad
+  // de gesto corta la inercia. Si llega algo, se espera a que pare.
+  let primera = true, firma = null, pendiente = false, quieto = true, tQuieto = 0;
+  const pintar = () => {
+    const f = firmaPasaporte();
+    if (f === firma) return;
+    if (!quieto) { pendiente = true; return; }
+    firma = f;
+    pendiente = false;
+    pintarPasaporte(cuerpo, primera);
+    primera = false;
+  };
+  const moviendo = () => {
+    quieto = false;
+    clearTimeout(tQuieto);
+    tQuieto = setTimeout(() => { quieto = true; if (pendiente) pintar(); }, 250);
+  };
+  esta.addEventListener("scroll", moviendo, { passive: true });
+  esta.addEventListener("touchmove", moviendo, { passive: true });
   pintar();
   dejarDeEscuchar = store.onChange(pintar);
   alPulsarEsc = (e) => e.key === "Escape" && !document.querySelector(".modal-fondo") && cerrarPasaporte();
@@ -191,9 +216,19 @@ export function cerrarPasaporte() {
   capa = null;
   dejarDeEscuchar?.();
   document.removeEventListener("keydown", alPulsarEsc);
-  document.documentElement.classList.remove("con-pasaporte");
+  document.documentElement.classList.remove("con-pasaporte", "pp-tapado");
   vieja.classList.remove("visible");
   setTimeout(() => vieja.remove(), 420);
+}
+
+// Todo lo que se ve en el pasaporte, en una cadena: si no cambia, no se repinta
+function firmaPasaporte() {
+  const reto = retoActual();
+  if (!reto) return "sin-reto";
+  return JSON.stringify([
+    reto.id, reto.anio, reto.meses,
+    meses(reto).map((s) => [s.estado, s.plan?.titulo || null, s.fecha ? s.fecha.getTime() : null, s.recuerdo?.id || null]),
+  ]);
 }
 
 // Sellos ya vistos en este móvil: los nuevos entran con la animación de sellar
@@ -318,17 +353,17 @@ function tarjetaQueToca(reto, mes) {
 
 function pintarIntro(cuerpo) {
   const anio = anioObjetivo();
-  const boton = el("button", { type: "button", class: "btn-primario" }, `Empezar el pasaporte ${anio}`);
+  const boton = el("button", { type: "button", class: "btn-primario" }, `Ekin ${anio}ko pasaporteari!`);
   boton.addEventListener("click", async () => {
     vibrar();
     boton.disabled = true;
-    boton.textContent = "Preparando…";
+    boton.textContent = "Prestatzen…";
     try {
       await crearReto({ titulo: TITULO_RETO, anio }, store.persona.id);
     } catch (e) {
       aviso(mensajeError(e, "No se pudo crear"), "error");
       boton.disabled = false;
-      boton.textContent = `Empezar el pasaporte ${anio}`;
+      boton.textContent = `Ekin ${anio}ko pasaporteari!`;
     }
   });
   cuerpo.append(el("div", { class: "pp-intro" },
@@ -424,7 +459,7 @@ function fichaSellado(reto, s) {
     el("label", { class: "campo" }, el("span", { class: "campo-et", text: "Plato estrella" }), plato),
     el("div", { class: "campo" }, el("span", { class: "campo-et", text: "¿Repetiríamos?" }), repetir),
     r && el("button", { type: "button", class: "btn-primario", onclick: () => verRecuerdo(r.id) }, "Ver el recuerdo"),
-    conSitio && el("button", { type: "button", class: "btn-plano", onclick: () => verEnMapa(r.id) }, "🗺️ Ver en el mapa")
+    conSitio && el("button", { type: "button", class: "btn-plano", onclick: () => { cerrarPasaporte(); verEnMapa(r.id); } }, "🗺️ Ver en el mapa")
   );
 }
 
