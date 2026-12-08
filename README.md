@@ -38,6 +38,13 @@ NFC al móvil (la pegatina apunta a la URL de GitHub Pages).
 - **Copia de seguridad** (al final de Inicio): un .zip con todos los
   planes, recuerdos y fotos, y una página `recuerdos.html` para verlos sin
   internet. Se guarda en Archivos o iCloud Drive con el menú de compartir.
+- **Reto "La vuelta al mundo en 12 cenas"**: un pasaporte con 12 sellos,
+  un país distinto cada mes. El país sale de una ruleta (o a mano), se
+  apunta como plan normal en la Lista y, al completarlo, el recuerdo va al
+  mapa (con la bandera en el pin) y el pasaporte se sella con animación.
+  Cada uno puntúa la cena (ranking), plato estrella y "¿repetiríamos?".
+  Se abre desde la tarjeta "Próximo destino" de Inicio y desde el álbum de
+  arriba de Recuerdos, y tiene su diapositiva en "Nuestro año".
 - **Modo oscuro automático** (sigue el ajuste del sistema del móvil).
 - **Hecha para iPhone**: icono con vuestro monograma A♥N, pantalla de carga
   propia que enlaza con una animación de "latido" al abrir, la app a
@@ -319,6 +326,8 @@ brochi/
 │   ├── resumen-anual.js    → "Nuestro año" en historias
 │   ├── visor.js            → visor de fotos a pantalla completa
 │   ├── avisos.js           → avisos en directo de lo que hace el otro
+│   ├── pasaporte.js        → reto de 12 países: pasaporte, ruleta, sellos
+│   ├── paises.js           → países, cocinas y banderas del reto
 │   ├── copia.js            → copia de seguridad (.zip hecho en el móvil)
 │   └── compartir.js        → tarjeta para compartir un recuerdo
 ├── icons/

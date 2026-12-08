@@ -2,7 +2,8 @@
 // (planes y recuerdos) que se mantiene sincronizado en vivo con Firestore.
 
 import { PERSONAS, CATEGORIAS, FECHA_INICIO } from "./config.js";
-import { isConfigured, firebaseListo, supabaseListo, subscribePlanes, subscribeRecuerdos, haySesion, entrar, salir } from "./firebase.js";
+import { isConfigured, firebaseListo, supabaseListo, subscribePlanes, subscribeRecuerdos, subscribeRetos, haySesion, entrar, salir } from "./firebase.js";
+import { tarjetaRetoInicio } from "./pasaporte.js";
 import { abrirCopia } from "./copia.js";
 import { resolverDesdeURL, guardarPersona, otra } from "./identidad.js";
 import {
@@ -33,6 +34,7 @@ export const store = {
   persona: null,
   planes: [],
   recuerdos: [],
+  retos: [],
   cargando: true,
   _subs: new Set(),
   set(patch) {
@@ -64,6 +66,7 @@ function iniciar(persona) {
     recordarReacciones(recuerdos);
     store.set({ recuerdos });
   }, errorDatos);
+  subscribeRetos((retos) => store.set({ retos }), errorDatos);
   window.addEventListener("hashchange", router);
   router();
   setTimeout(quitarArranque, 2500); // por si no hay red: no dejar la capa puesta
@@ -394,6 +397,9 @@ function renderHome(cont) {
         );
       }
     }
+
+    // Reto del año: "La vuelta al mundo en 12 cenas" (js/pasaporte.js)
+    cont.append(tarjetaRetoInicio());
 
     // "Nuestro año": el resumen en historias del año más reciente con datos
     const anios = aniosConDatos();

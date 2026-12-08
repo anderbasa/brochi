@@ -27,6 +27,7 @@ import {
   menuContextual,
 } from "./ui.js";
 import { verRecuerdo } from "./vista-recuerdos.js";
+import { abrirPasaporte } from "./pasaporte.js";
 
 let filtro = "pendiente"; // "pendiente" | "hecho"
 let busqueda = "";
@@ -277,7 +278,7 @@ function formPlan(plan = null) {
 
 // ---- Formulario de recuerdo al completar --------------------------
 
-function formRecuerdo(plan) {
+export function formRecuerdo(plan) {
   const nota = el("textarea", { rows: 4, maxlength: 1000, placeholder: "¿Cómo fue? ¿Qué recordáis de ese día?" });
   const lugar = el("input", { type: "text", maxlength: 160, placeholder: "Ej. Playa de la Concha, San Sebastián" });
   const fotos = campoFotos({ multiple: true, etiqueta: "Fotos del recuerdo" });
@@ -315,6 +316,8 @@ function formRecuerdo(plan) {
       cerrarModal();
       aviso("Recuerdo guardado 💛");
       lanzarConfeti();
+      // si era el plan de un mes del reto, al pasaporte a ver cómo se sella
+      if (plan.retoId) setTimeout(abrirPasaporte, 1100);
     } catch (err) {
       console.error(err);
       aviso(mensajeError(err), "error");

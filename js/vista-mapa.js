@@ -11,6 +11,7 @@ import { editarRecuerdo } from "./firebase.js";
 import { verRecuerdo } from "./vista-recuerdos.js";
 import { capaTeselas, CENTRO_INICIAL, ZOOM_INICIAL } from "./mapa-comun.js";
 import { elegirUbicacion } from "./selector-mapa.js";
+import { bandera } from "./paises.js";
 
 const ICONOS = {
   todos: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></svg>',
@@ -101,11 +102,15 @@ export function renderMapa(cont) {
     else mapa.fitBounds(limites, opciones);
   }
 
+  // recuerdos del reto de países: la bandera en una esquina del pin
+  const paisDe = (r) => store.planes.find((p) => p.id === r.planId)?.retoPais || null;
+
   function iconoRecuerdo(r) {
     const foto = r.minis?.[0] || r.fotos?.[0];
+    const pais = paisDe(r);
     return L.divIcon({
       className: "pin-recuerdo",
-      html: `<div class="pin-foto">${foto ? `<img src="${attr(foto)}" alt="">` : "<span>📸</span>"}</div>`,
+      html: `<div class="pin-foto">${foto ? `<img src="${attr(foto)}" alt="">` : "<span>📸</span>"}</div>${pais ? `<span class="pin-bandera">${bandera(pais)}</span>` : ""}`,
       iconSize: [56, 64],
       iconAnchor: [28, 64],
     });
@@ -141,7 +146,7 @@ export function renderMapa(cont) {
 
     // Solo se rehace si ha cambiado algo que se vea (si no, cada ❤️ o plan
     // nuevo devolveria el carrusel al principio)
-    const nueva = JSON.stringify(lista.map((r) => [r.id, r.titulo, r.minis?.[0] || r.fotos?.[0], r.ubicacion.lat, r.ubicacion.lng, r.ubicacion.texto]));
+    const nueva = JSON.stringify(lista.map((r) => [r.id, r.titulo, r.minis?.[0] || r.fotos?.[0], paisDe(r), r.ubicacion.lat, r.ubicacion.lng, r.ubicacion.texto]));
     if (nueva === firma) return;
     firma = nueva;
 

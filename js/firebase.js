@@ -219,6 +219,72 @@ export function subscribeRecuerdos(callback, alFallar) {
   return escuchar("recuerdos", callback, alFallar);
 }
 
+export function subscribeRetos(callback, alFallar) {
+  return escuchar("retos", callback, alFallar);
+}
+
+// ---- Retos: "La vuelta al mundo en 12 cenas" -----------------------------
+//
+//   retos/{id}
+//     tipo       "paises"
+//     titulo     string
+//     anio       number          el año del pasaporte (enero a diciembre)
+//     meses      { "0".."11": { pais, nombre?, planId, valoraciones?: { [personaId]: 1..5 },
+//                               plato?: string, repetir?: "si" | "quiza" | "no" } }
+//     creadoPor  "ander" | "pareja"
+//     creadoEn   Timestamp
+//
+// Cada mes con país tiene su plan normal en "planes" (con retoId, retoMes y
+// retoPais): sale en la Lista, se completa como siempre y su recuerdo va al
+// mapa. El pasaporte solo lo agrupa y le pone el sello.
+
+export async function crearReto({ titulo, anio }, personaId) {
+  const ref = await addDoc(collection(db, "retos"), {
+    tipo: "paises", titulo, anio, meses: {}, creadoPor: personaId, creadoEn: serverTimestamp(),
+  });
+  return ref.id;
+}
+
+// Pone (o cambia) el país de un mes. Crea su plan, o lo renombra si ya había
+// uno pendiente. `plan` = { titulo, nota, fechaObjetivo }
+export async function elegirPaisDelMes(reto, mes, entrada, plan, personaId) {
+  const actual = reto.meses?.[mes];
+  let planId = actual?.planId || null;
+  if (planId && plan.existe) {
+    await updateDoc(doc(db, "planes", planId), {
+      titulo: plan.titulo, nota: plan.nota, retoPais: entrada.pais,
+    });
+  } else {
+    const ref = await addDoc(collection(db, "planes"), {
+      titulo: plan.titulo,
+      nota: plan.nota,
+      categoria: "cita",
+      fechaObjetivo: plan.fechaObjetivo,
+      fotoRef: null,
+      estado: "pendiente",
+      creadoPor: personaId,
+      completadoPor: null,
+      recuerdoId: null,
+      creadoEn: serverTimestamp(),
+      completadoEn: null,
+      retoId: reto.id,
+      retoMes: mes,
+      retoPais: entrada.pais,
+    });
+    planId = ref.id;
+  }
+  await updateDoc(doc(db, "retos", reto.id), {
+    [`meses.${mes}`]: { ...(actual || {}), ...entrada, planId },
+  });
+}
+
+// Valoración, plato estrella o "¿repetiríamos?" de un mes ya sellado
+export async function apuntarEnMes(retoId, mes, cambios) {
+  const campos = {};
+  for (const [k, v] of Object.entries(cambios)) campos[`meses.${mes}.${k}`] = v;
+  await updateDoc(doc(db, "retos", retoId), campos);
+}
+
 // ---- Planes ---------------------------------------------------------------
 
 export async function crearPlan(datos, personaId) {

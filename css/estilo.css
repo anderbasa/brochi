@@ -1161,3 +1161,179 @@ a.hero-cuenta:active, a.bloque:active, a.tarjeta-recuerdo-mini:active { transfor
 .copia-barra { height: 6px; border-radius: 3px; background: var(--chip-bg); overflow: hidden; display: none; }
 .copia-barra.visible { display: block; }
 .copia-barra span { display: block; height: 100%; width: 0; background: var(--terracota); border-radius: inherit; transition: width .25s ease; }
+
+/* ---- Reto: "La vuelta al mundo en 12 cenas" (js/pasaporte.js) ---- */
+.tarjeta-reto, .album-reto {
+  width: 100%; display: flex; align-items: center; gap: 14px; margin-bottom: 16px;
+  padding: 14px 16px; border-radius: var(--radio); cursor: pointer; text-align: left; font: inherit; color: var(--tinta);
+  background: var(--papel); border: 1px solid var(--linea); box-shadow: var(--sombra);
+  transition: transform .45s var(--muelle);
+}
+.tarjeta-reto:active, .album-reto:active { transform: scale(.97); transition-duration: .12s; }
+.tarjeta-reto.invitacion { border: 1.5px dashed color-mix(in srgb, var(--terracota) 55%, transparent); box-shadow: none; background: var(--crema-2); }
+.tr-globo {
+  flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 28px;
+  background: color-mix(in srgb, var(--terracota) 12%, var(--papel));
+  border: 2px solid color-mix(in srgb, var(--terracota) 55%, transparent);
+  transform: rotate(-8deg);
+}
+.tr-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.tr-eti { font-size: 11.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--terracota); }
+.tr-txt strong { font-family: "Fraunces", serif; font-size: 18px; line-height: 1.2; }
+.tr-sub { font-size: 13.5px; color: var(--tinta-suave); }
+.tr-flecha { font-size: 26px; color: var(--tinta-suave); line-height: 1; }
+.tr-cuenta { flex: none; font-size: 13px; color: var(--tinta-suave); }
+.tr-cuenta b { font-family: "Fraunces", serif; font-size: 24px; color: var(--terracota); }
+.ar-sellos { flex: none; display: grid; grid-template-columns: repeat(4, 15px); gap: 3px; }
+.ar-sello { width: 15px; height: 15px; border-radius: 50%; border: 1px dashed var(--linea); font-size: 9px; display: grid; place-items: center; }
+.ar-sello.hecho { border: 0; font-size: 12px; }
+.ar-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ar-txt strong { font-size: 15px; }
+.ar-txt span { font-size: 13px; color: var(--tinta-suave); }
+
+/* el pasaporte, a pantalla completa (por debajo de las hojas, z-index 40) */
+.pp {
+  position: fixed; inset: 0; z-index: 30; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--crema-2); color: var(--tinta);
+  padding: calc(18px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom));
+  transform: translateY(100%); transition: transform .5s var(--muelle);
+}
+.pp.visible { transform: none; }
+html.con-pasaporte { overflow: hidden; }
+.pp-cerrar {
+  position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 14px; z-index: 2; width: 36px; height: 36px; border-radius: 50%; border: 0;
+  background: var(--chip-bg); color: var(--tinta); font-size: 15px; cursor: pointer;
+}
+.pp-cuerpo { max-width: 520px; margin: 0 auto; padding-top: 30px; }
+.pp-eti { margin: 6px 0 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--terracota); }
+.pp-titulo { margin: 2px 0 10px; font-family: "Fraunces", serif; font-style: italic; font-size: 30px; line-height: 1.12; }
+.pp-progreso { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--tinta-suave); margin-bottom: 22px; }
+.pp-barra { flex: 1; height: 6px; border-radius: 3px; background: var(--chip-bg); overflow: hidden; }
+.pp-barra span { display: block; height: 100%; border-radius: inherit; background: var(--terracota); transition: width .8s var(--muelle); }
+
+.pp-sellos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 14px; margin-bottom: 22px; }
+.sello {
+  --c: var(--terracota);
+  position: relative; aspect-ratio: 1; border-radius: 50%; padding: 6px; font: inherit; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center;
+  background: transparent; color: var(--tinta-suave); border: 1.5px dashed var(--linea);
+  transition: transform .4s var(--muelle);
+}
+.sello:active { transform: scale(.93) rotate(var(--giro)); }
+.s-mes { font-family: "Fraunces", serif; font-size: 17px; }
+.s-bandera { font-size: 30px; line-height: 1; }
+.s-nombre { font-size: 12px; font-weight: 800; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-fecha { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.sello.sellado {
+  color: var(--c); border: 2.5px solid var(--c); transform: rotate(var(--giro));
+  outline: 1.5px solid color-mix(in srgb, var(--c) 70%, transparent); outline-offset: -8px;
+  background: color-mix(in srgb, var(--c) 7%, transparent);
+}
+.sello.elegido { border: 2px dashed color-mix(in srgb, var(--c) 60%, transparent); color: var(--tinta); }
+.sello.elegido .s-bandera { opacity: .55; filter: grayscale(.4); }
+.sello.toca { border: 2px dashed var(--c); color: var(--c); animation: sello-toca 2.4s ease-in-out infinite; }
+.sello.pasado { opacity: .55; }
+@keyframes sello-toca { 50% { transform: scale(1.05); } }
+.pp-sellos.entrando .sello { animation: entra-muelle .6s var(--muelle) both; animation-delay: calc(var(--i) * 35ms); }
+.pp-sellos.entrando .sello.sellado { animation-name: entra-sellado; }
+.pp-sellos.entrando .sello.toca { animation: entra-muelle .6s var(--muelle) both, sello-toca 2.4s 1s ease-in-out infinite; animation-delay: calc(var(--i) * 35ms), 1s; }
+@keyframes entra-sellado { from { opacity: 0; transform: translateY(18px) rotate(var(--giro)) scale(.97); } }
+/* el golpe del sello: cae desde grande y deja una onda de tinta */
+.pp-sellos .sello.sellado.sellando { animation: sellar .55s cubic-bezier(.2, .9, .3, 1.25) both; animation-delay: var(--d); }
+.sello.sellando::after {
+  content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid var(--c); opacity: 0;
+  animation: tinta .7s ease-out both; animation-delay: calc(var(--d) + .3s);
+}
+@keyframes sellar {
+  0% { opacity: 0; transform: scale(2.6) rotate(calc(var(--giro) - 25deg)); }
+  55% { opacity: 1; transform: scale(.9) rotate(var(--giro)); }
+  100% { opacity: 1; transform: scale(1) rotate(var(--giro)); }
+}
+@keyframes tinta { 0% { opacity: .6; transform: scale(1); } 100% { opacity: 0; transform: scale(1.45); } }
+
+.pp-toca {
+  display: grid; grid-template-columns: auto 1fr; gap: 12px 14px; align-items: center;
+  padding: 16px; border-radius: var(--radio); background: var(--papel); border: 1px solid var(--linea); box-shadow: var(--sombra);
+}
+.pp-toca-bandera { font-size: 34px; }
+.pp-toca-txt { display: flex; flex-direction: column; gap: 2px; }
+.pp-toca-txt strong { font-family: "Fraunces", serif; font-size: 19px; line-height: 1.2; }
+.pp-toca-botones { grid-column: 1 / -1; display: flex; gap: 8px; }
+.pp-toca-botones > * { flex: 1; white-space: nowrap; padding-left: 10px; padding-right: 10px; }
+.pp-fin { text-align: center; display: flex; flex-direction: column; gap: 4px; padding: 18px; }
+.pp-fin-emoji { font-size: 44px; margin: 0; }
+.pp-fin strong { font-family: "Fraunces", serif; font-size: 22px; }
+.pp-fin span { color: var(--tinta-suave); }
+.pp-ranking { margin-top: 26px; }
+.pp-ranking h3 { margin: 0 0 8px; }
+.pp-fila {
+  width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 4px; font: inherit; color: var(--tinta);
+  background: none; border: 0; border-bottom: 1px solid var(--linea); cursor: pointer; text-align: left;
+}
+.pp-pos { width: 24px; font-family: "Fraunces", serif; font-size: 18px; color: var(--terracota); }
+.pp-fila-pais { flex: 1; font-weight: 700; }
+.pp-fila-nota { color: #c08a1e; font-weight: 800; }
+
+.pp-intro { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 30px; }
+.pp-intro-globo { font-size: 64px; margin: 0; animation: globo 6s ease-in-out infinite; }
+@keyframes globo { 50% { transform: rotate(-12deg) scale(1.06); } }
+.pp-reglas { list-style: none; padding: 0; margin: 14px 0 18px; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.pp-reglas li { padding: 12px 14px; border-radius: var(--radio-s); background: var(--papel); border: 1px solid var(--linea); }
+.pp-intro .btn-primario { width: 100%; }
+
+/* hojas del pasaporte */
+.pp-mes-cab { display: flex; align-items: center; gap: 16px; }
+.pp-mes-cab h2 { margin: 0; }
+.pp-mes-cab .form-sub { margin: 2px 0 0; }
+.sello.grande { width: 76px; flex: none; cursor: default; }
+.sello.grande .s-bandera { font-size: 34px; }
+.pp-foto { padding: 0; border: 0; border-radius: var(--radio-s); overflow: hidden; cursor: pointer; aspect-ratio: 16 / 10; background: var(--chip-bg); }
+.pp-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pp-sitio { margin: 0; color: var(--tinta-suave); }
+.pp-notas { display: flex; flex-direction: column; border-top: 1px solid var(--linea); }
+.pp-nota { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--linea); font-weight: 700; }
+.estrellas { display: flex; align-items: center; gap: 2px; }
+.estrella { font-size: 22px; line-height: 1; color: var(--linea); background: none; border: 0; padding: 2px; }
+.estrellas.mias .estrella { font-size: 28px; cursor: pointer; transition: transform .3s var(--muelle); }
+.estrellas.mias .estrella:active { transform: scale(1.3); }
+.estrella.on { color: #e0a42a; }
+.sin-nota { font-size: 12px; font-weight: 600; color: var(--tinta-suave); margin-left: 6px; }
+.pp-segmento { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: var(--chip-bg); }
+.pp-segmento button { flex: 1; padding: 9px 6px; border: 0; border-radius: 9px; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--tinta-suave); cursor: pointer; }
+.pp-segmento button.activo { background: var(--papel); color: var(--tinta); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+
+/* la ruleta: una tira de países que gira detrás de una ventana */
+.ruleta-ventana {
+  position: relative; height: 192px; overflow: hidden; border-radius: var(--radio);
+  background: var(--crema); border: 1px solid var(--linea);
+  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+  mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+}
+.ruleta-tira { position: absolute; left: 0; right: 0; top: 64px; transition: transform 3.4s cubic-bezier(.1, .7, .16, 1); will-change: transform; }
+.ruleta-casilla { height: 64px; display: flex; align-items: center; justify-content: center; gap: 12px; font-family: "Fraunces", serif; font-size: 22px; }
+.ruleta-casilla span { font-size: 34px; font-family: initial; }
+.ruleta-marco { position: absolute; left: 10px; right: 10px; top: 64px; height: 64px; border-radius: 14px; border: 2px solid var(--terracota); pointer-events: none; }
+.ruleta-ventana.girando .ruleta-casilla { filter: blur(.6px); }
+.ruleta-ventana.aterriza .ruleta-marco { animation: aterriza .6s var(--muelle); }
+@keyframes aterriza { 30% { transform: scale(1.06); background: color-mix(in srgb, var(--terracota) 14%, transparent); } }
+.ruleta-resultado { min-height: 1.4em; margin: 0; text-align: center; font-weight: 700; font-size: 17px; }
+.btn-primario.oculto { display: none; }
+
+.pp-paises { display: flex; flex-direction: column; max-height: 46vh; overflow-y: auto; border-top: 1px solid var(--linea); }
+.pp-pais { display: flex; align-items: center; gap: 12px; padding: 10px 4px; background: none; border: 0; border-bottom: 1px solid var(--linea); font: inherit; color: var(--tinta); text-align: left; cursor: pointer; }
+.pp-pais:active { background: var(--chip-bg); }
+.pp-pais.hecho { opacity: .45; cursor: default; }
+.pp-pais-bandera { font-size: 28px; }
+.pp-pais-txt { display: flex; flex-direction: column; }
+.pp-pais-txt span { font-size: 13px; color: var(--tinta-suave); }
+.pp-otro { display: flex; gap: 8px; }
+.pp-otro input { flex: 1; border: 1px solid var(--linea); background: var(--papel); border-radius: var(--radio-s); padding: 12px; font: inherit; color: var(--tinta); }
+
+/* bandera en la esquina del pin del mapa (recuerdos del reto) */
+.pin-bandera {
+  position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 14px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .25);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp, .sello, .pp-sellos .sello.sellando, .pp-intro-globo, .sello.toca { animation: none !important; transition: none; }
+}

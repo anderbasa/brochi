@@ -2,7 +2,7 @@
 // las librerías de fuera (Firebase, Supabase, Leaflet, fuentes) y las fotos.
 // Los datos (Firestore) no pasan por aquí: Firestore guarda su propia copia
 // en el móvil (ver firebase.js).
-const CACHE = "brochi-v15";
+const CACHE = "brochi-v16";
 const FOTOS = "brochi-fotos"; // aparte: no se borra al publicar otra versión
 const LIBRERIAS = ["www.gstatic.com", "cdn.jsdelivr.net", "unpkg.com", "cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com"];
 // Ojo: si un archivo de esta lista no existe, addAll() falla y el service
@@ -16,6 +16,8 @@ const ASSETS = [
   "./js/compartir.js",
   "./js/copia.js",
   "./js/mapa-comun.js",
+  "./js/paises.js",
+  "./js/pasaporte.js",
   "./js/resumen-anual.js",
   "./js/selector-mapa.js",
   "./js/visor.js",

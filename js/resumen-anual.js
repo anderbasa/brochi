@@ -12,6 +12,7 @@ import { PERSONAS, CATEGORIAS } from "./config.js";
 import { el, aviso, mensajeError, vibrar, fechaTS, fechaLegible, cuentaAtras, contarHasta } from "./ui.js";
 import { distanciaKm } from "./mapa-comun.js";
 import { cargarLocal } from "./compartir.js";
+import { retoDelAnio, estadoMes, TITULO_RETO } from "./pasaporte.js";
 
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const DURACION = 6500; // ms por historia
@@ -24,6 +25,7 @@ const FONDOS = {
   noche: "linear-gradient(160deg, #6a6fc4 0%, #3a3d8a 50%, #15173a 100%)",
   mar: "linear-gradient(160deg, #57aab2 0%, #2c7480 50%, #103740 100%)",
   coral: "linear-gradient(160deg, #f08a6a 0%, #c4513d 50%, #5e1f1c 100%)",
+  mundo: "linear-gradient(160deg, #5fa0d8 0%, #2f5e9e 50%, #13284d 100%)",
   foto: "#000",
 };
 
@@ -86,7 +88,18 @@ function calcular(anio) {
     sitios, nSitios: sitios.length || puntos.length, distMax,
     personas, estrella, likesEstrella: estrella ? likes(estrella) : 0,
     pendientes: pendientes.length, proximo,
+    vuelta: vueltaAlMundo(anio),
   };
+}
+
+// El reto de países del año: sellos, el país mejor puntuado y el plato
+function vueltaAlMundo(anio) {
+  const reto = retoDelAnio(anio);
+  if (!reto) return null;
+  const sellos = Array.from({ length: 12 }, (_, m) => estadoMes(reto, m)).filter((s) => s.estado === "sellado");
+  if (!sellos.length) return null;
+  const favorito = sellos.filter((s) => s.media).sort((a, b) => b.media - a.media)[0] || null;
+  return { sellos, favorito, plato: favorito?.entrada?.plato || null };
 }
 
 // ---- Piezas de las historias ----
@@ -197,6 +210,20 @@ function crearDiapos(d, anios, acciones) {
         ...chips.map((s, i) => anim(el("span", { class: "h-chip", text: "📍 " + s }), 0.6 + i * 0.08))
       ),
       d.distMax >= 2 && texto("h-sub", `🧭 ${Math.round(d.distMax).toLocaleString("es")} km entre los dos más lejanos`, 0.75 + chips.length * 0.08),
+    ]));
+  }
+
+  // 6b. La vuelta al mundo (reto de países)
+  if (d.vuelta) {
+    const v = d.vuelta;
+    lista.push(diapo("mundo", () => [
+      texto("h-txt", "🌍 " + TITULO_RETO, 0.1),
+      numero(v.sellos.length, 0.25),
+      texto("h-grande", `de 12 países, a base de ${plural(v.sellos.length, "cena", "cenas")}`, 0.4),
+      el("div", { class: "h-chips" },
+        ...v.sellos.map((s, i) => anim(el("span", { class: "h-chip", text: `${s.pais.bandera} ${s.pais.nombre}` }), 0.6 + i * 0.07))
+      ),
+      v.favorito && texto("h-sub", `Vuestro favorito: ${v.favorito.pais.bandera} ${v.favorito.pais.nombre} (${v.favorito.media.toFixed(1).replace(".", ",")} ★)${v.plato ? ` · ${v.plato}` : ""}`, 0.8 + v.sellos.length * 0.07),
     ]));
   }
 
