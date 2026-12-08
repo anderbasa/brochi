@@ -10,7 +10,7 @@
 //     nota          string   ("" si vacío)
 //     categoria     string|null   ver CATEGORIAS en config.js
 //     fechaObjetivo string|null   "YYYY-MM-DD"
-//     fotoRef       string|null   URL pública en Supabase Storage
+//     fotoRef       string|null   URL de la foto en Supabase (ver fotos.js)
 //     estado        "pendiente" | "hecho"
 //     creadoPor     "ander" | "pareja"
 //     completadoPor "ander" | "pareja" | null
@@ -22,7 +22,7 @@
 //     planId     string|null   plan de origen
 //     titulo     string
 //     nota       string
-//     fotos      string[]      URLs públicas en Supabase Storage
+//     fotos      string[]      URLs de las fotos en Supabase (ver fotos.js)
 //     ubicacion  { texto: string, lat: number|null, lng: number|null } | null
 //     creadoPor  "ander" | "pareja"
 //     creadoEn   Timestamp (servidor)
@@ -43,11 +43,23 @@ import {
   onSnapshot,
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+import {
+  initializeAuth,
+  indexedDBLocalPersistence,
+  browserLocalPersistence,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut,
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { firebaseConfig, supabaseConfig } from "./config.js";
-import { subirImagen, borrarImagen, borrarCarpeta } from "./fotos.js";
+import { subirImagen, borrarImagen, borrarCarpeta, cliente, firmarFotos, crudo, olvidarFirmas } from "./fotos.js";
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+// initializeAuth en vez de getAuth: sin el código de las ventanas de
+// "Entrar con Google" (aquí solo hay correo y contraseña), que pesa y en la
+// app de la pantalla de inicio del iPhone no hace falta.
+const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
 
 function sinPlaceholders(obj) {
   return !Object.values(obj).some((v) => String(v).startsWith("PEGA_AQUI"));
@@ -61,6 +73,53 @@ export function supabaseListo() {
 }
 export function isConfigured() {
   return firebaseListo() && supabaseListo();
+}
+
+// ---- Sesión ---------------------------------------------------------------
+// Una sola cuenta (correo + contraseña) por persona, creada a mano en
+// Firebase Y en Supabase con los mismos datos (ver README.md). Al entrar se
+// abre sesión en los dos a la vez: Firestore solo deja leer y escribir a
+// vuestras cuentas, y el bucket de fotos solo a quien tiene sesión (el
+// registro de cuentas nuevas está cerrado). Se entra una vez por móvil.
+
+export function haySesion() {
+  return new Promise((ok) => {
+    const off = onAuthStateChanged(auth, async (usuario) => {
+      off();
+      if (!usuario) return ok(false);
+      try {
+        const { data, error } = await cliente().auth.getSession();
+        // sin red no puede renovar la sesión de Supabase, pero sigue ahí
+        ok(!!data.session || (!!error && Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))));
+      } catch (_) {
+        ok(false);
+      }
+    });
+  });
+}
+
+export async function entrar(correo, clave) {
+  correo = correo.trim().toLowerCase();
+  const [fb, sb] = await Promise.allSettled([
+    signInWithEmailAndPassword(auth, correo, clave),
+    cliente().auth.signInWithPassword({ email: correo, password: clave }),
+  ]);
+  const errFb = fb.status === "rejected" ? fb.reason : null;
+  const errSb = sb.status === "rejected" ? sb.reason : sb.value.error;
+  if (!errFb && !errSb) return;
+  await salir();
+  const sinRed = (e) => e && (e.code === "auth/network-request-failed" || /fetch|network/i.test(e.message || ""));
+  if (sinRed(errFb) || sinRed(errSb)) throw new Error("No hay conexión. Prueba otra vez en un momento.");
+  if (errFb?.code === "auth/too-many-requests") throw new Error("Demasiados intentos. Espera un poco y vuelve a probar.");
+  if (errFb && errSb) throw new Error("Correo o contraseña incorrectos.");
+  // solo ha fallado uno: la cuenta está creada en un sitio y no en el otro
+  console.error("Entrar:", errFb || errSb);
+  throw new Error(`Esta cuenta no está bien creada en ${errFb ? "Firebase" : "Supabase"} (tiene que tener el mismo correo y contraseña en los dos).`);
+}
+
+export async function salir() {
+  olvidarFirmas();
+  await Promise.allSettled([signOut(auth), cliente().auth.signOut()]);
 }
 
 // ---- Lectura en vivo -------------------------------------------------------
@@ -82,8 +141,14 @@ function ms(ts) {
 // llegado/cambiado desde la ultima vez — vacio en la primera carga, y sin
 // los cambios que acaba de hacer este mismo movil (aun "pendientes" de
 // subir). Sirve para los avisos en directo de js/avisos.js.
-function escuchar(nombre, callback) {
+//
+// Antes de entregar la lista se cambian las URLs de las fotos por enlaces
+// firmados (el bucket es privado). Va en cola: si llega otra lista mientras
+// se firman, espera su turno, para no pisar una nueva con una vieja ni
+// perder los avisos de ninguna.
+function escuchar(nombre, callback, alFallar) {
   let primera = true;
+  let cola = Promise.resolve();
   return onSnapshot(collection(db, nombre), (snap) => {
     const cambios = primera
       ? []
@@ -91,16 +156,32 @@ function escuchar(nombre, callback) {
           .filter((c) => !c.doc.metadata.hasPendingWrites)
           .map((c) => ({ tipo: c.type, id: c.doc.id, datos: c.doc.data() }));
     primera = false;
-    callback(ordenados(snap), cambios);
+    const lista = ordenados(snap);
+    cola = cola.then(async () => callback(await conFotosFirmadas(lista), cambios)).catch(console.error);
+  }, (err) => {
+    console.error(`Firestore (${nombre}):`, err);
+    alFallar?.(err);
   });
 }
 
-export function subscribePlanes(callback) {
-  return escuchar("planes", callback);
+async function conFotosFirmadas(lista) {
+  const urls = lista.flatMap((d) => [...(d.fotos || []), ...(d.fotoRef ? [d.fotoRef] : [])]);
+  if (!urls.length) return lista;
+  const firmada = await firmarFotos(urls);
+  const f = (u) => firmada.get(u) || u;
+  return lista.map((d) => ({
+    ...d,
+    ...(d.fotos ? { fotos: d.fotos.map(f) } : {}),
+    ...(d.fotoRef ? { fotoRef: f(d.fotoRef) } : {}),
+  }));
 }
 
-export function subscribeRecuerdos(callback) {
-  return escuchar("recuerdos", callback);
+export function subscribePlanes(callback, alFallar) {
+  return escuchar("planes", callback, alFallar);
+}
+
+export function subscribeRecuerdos(callback, alFallar) {
+  return escuchar("recuerdos", callback, alFallar);
 }
 
 // ---- Planes ---------------------------------------------------------------
@@ -196,15 +277,17 @@ export async function editarRecuerdo(id, datos, fotosActuales) {
   for (let i = 0; i < (datos.fotosBlobs || []).length; i++) {
     nuevas.push(await subirImagen(datos.fotosBlobs[i], `recuerdos/${id}/${Date.now()}_${i}.jpg`));
   }
-  if (nuevas.length) cambios.fotos = [...(fotosActuales || []), ...nuevas];
+  // las de la app llegan firmadas: se guardan con su URL de siempre
+  if (nuevas.length) cambios.fotos = [...(fotosActuales || []).map(crudo), ...nuevas];
 
   await updateDoc(doc(db, "recuerdos", id), cambios);
 }
 
 export async function borrarFotoDeRecuerdo(id, url, fotosActuales) {
   await borrarImagen(url);
+  const quitar = crudo(url);
   await updateDoc(doc(db, "recuerdos", id), {
-    fotos: (fotosActuales || []).filter((u) => u !== url),
+    fotos: (fotosActuales || []).map(crudo).filter((u) => u !== quitar),
   });
 }
 

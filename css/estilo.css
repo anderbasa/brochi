@@ -166,6 +166,29 @@ button, .tab, .topbar, .tabbar, .chip-cat, .seg, .cr { -webkit-user-select: none
 }
 .portada-marca .btn-persona:active { background: #fff; }
 
+/* ---- Entrar (correo + contraseña) ---- */
+.form-entrar { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.form-entrar input {
+  width: 100%; padding: 15px 16px; border-radius: var(--radio);
+  border: 1px solid rgba(255, 240, 222, 0.28);
+  background: rgba(255, 248, 238, 0.14); color: #fff6ec;
+  font: inherit; font-size: 17px; /* 16px o mas: el iPhone no hace zoom */
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.form-entrar input::placeholder { color: rgba(255, 240, 222, 0.62); }
+.form-entrar input:focus { outline: 2px solid rgba(255, 246, 236, 0.75); outline-offset: 1px; }
+.portada-marca .btn-entrar { margin-top: 4px; }
+.portada-marca .btn-entrar::before { display: none; }
+.btn-entrar:disabled { opacity: .75; }
+.entrar-error { min-height: 1.3em; margin: 0; font-size: 14px; font-weight: 600; color: #ffe1cf; }
+.temblor { animation: temblor .42s cubic-bezier(.36, .07, .19, .97); }
+@keyframes temblor {
+  15%, 85% { transform: translateX(-2px); }
+  30%, 70% { transform: translateX(5px); }
+  45%, 55% { transform: translateX(-7px); }
+}
+@media (prefers-reduced-motion: reduce) { .temblor { animation: none; } }
+
 /* ---- Shell ---- */
 .topbar {
   position: sticky; top: 0; z-index: 20;

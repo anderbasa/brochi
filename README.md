@@ -121,8 +121,8 @@ siguen en Firestore. Es un servicio más que gestionar, pero cero tarjetas.
 ### 2.2. Crear el bucket de fotos
 1. Menú lateral: **Storage → New bucket**.
 2. Nombre exacto: `fotos`.
-3. Marca **Public bucket** (para que las URLs de las fotos se puedan ver
-   directamente en la web).
+3. Deja **Public bucket** sin marcar (las fotos se ven con enlaces
+   firmados, ver 2b.4).
 4. En "Additional configuration": límite de tamaño de archivo `5 MB`,
    tipos MIME permitidos `image/*`. Crear.
 
@@ -144,16 +144,89 @@ siguen en Firestore. Es un servicio más que gestionar, pero cero tarjetas.
    `"PEGA_AQUI_supabaseUrl"` por la URL y `"PEGA_AQUI_supabaseAnonKey"`
    por la clave `anon`. *Commit changes*.
 
-> **Sobre la seguridad, con franqueza:** tanto las reglas de Firestore
-> como las políticas de Supabase dejan leer y escribir a cualquiera que
-> conozca las claves del proyecto (que van en el código de la web, así que
-> no son secretas). Con solo dos usuarios y sin datos sensibles (ni
-> contraseñas, ni pagos), lo peor que podría pasar es que un desconocido
-> que diera con la URL escribiera o borrara un plan o una foto — el límite
-> de 5 MB por archivo acota además el peor caso de un abuso automatizado.
-> Es el mismo modelo de confianza que [Baliza]. Si algún día preocupa de
-> verdad, se puede añadir autenticación y restringir las reglas — no hace
-> falta para empezar.
+> Las reglas abiertas de 1.2 y las políticas de 2.2/2.3 son solo para
+> arrancar: el paso 2b las cierra para que solo vosotros veáis nada.
+
+---
+
+## 2b. Que solo podáis verla vosotros (cuentas) — gratis
+
+Las claves de `config.js` van dentro de la web, así que **no son secretas**.
+Con las reglas abiertas, cualquiera que las copiara podría leer los planes,
+los recuerdos (con sus sitios) y las fotos. Por eso la app pide entrar con
+**correo y contraseña** (una vez en cada móvil) y las reglas solo dejan pasar
+a vuestras dos cuentas. Todo en los planes gratuitos, sin tarjeta.
+
+Cada persona tiene **una cuenta con el mismo correo y contraseña en Firebase
+y en Supabase**: la app entra en los dos a la vez.
+
+### 2b.1. Crear las cuentas en Firebase
+1. Consola de Firebase → **Compilación → Authentication → Comenzar**.
+2. Pestaña **Método de acceso** → **Correo electrónico/contraseña** →
+   activa el primer interruptor (el de "vínculo por correo" no) → Guardar.
+3. Pestaña **Usuarios → Agregar usuario**: tu correo y una contraseña.
+   Repite con la otra persona.
+
+### 2b.2. Crear las mismas cuentas en Supabase y cerrar el registro
+1. Supabase → **Authentication → Users → Add user → Create new user**:
+   el mismo correo y la misma contraseña, con **Auto Confirm User**
+   marcado. Repite con la otra persona.
+2. **Authentication → Sign In / Providers**: desactiva **Allow new users to
+   sign up** → Save. Así nadie más puede crearse una cuenta.
+
+### 2b.3. Cerrar Firestore a vuestras dos cuentas
+Firestore → pestaña **Reglas**, sustituye todo por esto (con vuestros dos
+correos, en minúsculas) y **Publicar**:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if request.auth != null
+        && request.auth.token.email in ['correo1@ejemplo.com', 'correo2@ejemplo.com'];
+    }
+  }
+}
+```
+
+(Las reglas no se ven desde fuera: los correos no quedan públicos.)
+
+### 2b.4. Hacer privado el bucket de fotos
+Supabase → **SQL Editor → New query**, pega esto y **Run**:
+
+```sql
+-- 1. El bucket deja de ser público
+update storage.buckets set public = false where id = 'fotos';
+
+-- 2. Fuera las políticas abiertas del bucket "fotos"
+do $$
+declare p record;
+begin
+  for p in
+    select policyname from pg_policies
+    where schemaname = 'storage' and tablename = 'objects'
+      and (coalesce(qual, '') || coalesce(with_check, '')) like '%fotos%'
+  loop
+    execute format('drop policy %I on storage.objects', p.policyname);
+  end loop;
+end $$;
+
+-- 3. Solo con sesión (y como el registro está cerrado, solo vosotros)
+create policy "fotos: solo nosotros" on storage.objects
+  for all to authenticated
+  using (bucket_id = 'fotos')
+  with check (bucket_id = 'fotos');
+```
+
+Desde ese momento las fotos solo se ven con un **enlace firmado** que la app
+pide al entrar y que caduca a los 7 días (`js/fotos.js`). En Firestore se
+sigue guardando la dirección "pública" de cada foto, pero ya solo sirve de
+nombre: abierta tal cual, no enseña nada.
+
+> **Orden:** primero las cuentas (2b.1 y 2b.2), luego entrar en la app en
+> los dos móviles, y por último cerrar las reglas (2b.3 y 2b.4). Si se
+> cierran antes, la app se queda sin datos hasta que entréis.
 
 ---
 
@@ -217,8 +290,8 @@ brochi/
 ├── css/estilo.css
 ├── js/
 │   ├── config.js          → claves de Firebase + Supabase + nombres + categorías
-│   ├── firebase.js         → planes y recuerdos (Firestore)
-│   ├── fotos.js            → subir/borrar fotos (Supabase Storage)
+│   ├── firebase.js         → sesión (entrar) + planes y recuerdos (Firestore)
+│   ├── fotos.js            → subir/borrar fotos y enlaces firmados (Supabase Storage)
 │   ├── identidad.js        → "¿quién eres?" (?yo= + localStorage)
 │   ├── imagenes.js         → comprimir/redimensionar fotos en el móvil
 │   ├── ui.js               → helpers: hojas iOS, toast, fechas, háptico, corazones

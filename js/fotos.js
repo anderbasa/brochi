@@ -1,11 +1,15 @@
 // Almacenamiento de fotos: Supabase Storage (capa gratuita sin tarjeta,
-// a diferencia de Firebase Storage). Firestore (js/firebase.js) solo guarda
-// la URL pública que devuelven las funciones de aquí — si algún día cambia
-// el proveedor de fotos, es este el único archivo que hay que tocar.
+// a diferencia de Firebase Storage). Si algún día cambia el proveedor de
+// fotos, es este el único archivo que hay que tocar.
 //
-// Bucket esperado: "fotos", público, con políticas que permiten
-// SELECT/INSERT/UPDATE/DELETE a todo el mundo (mismo modelo de confianza de
-// 2 personas que las reglas de Firestore). Ver README.md, sección 1.3.
+// El bucket "fotos" es PRIVADO: solo se puede ver, subir o borrar con la
+// sesión iniciada (políticas "solo nosotros", ver README.md). Para enseñar
+// una foto se pide un enlace firmado que caduca a los 7 días.
+//
+// En Firestore se sigue guardando la URL "pública" de cada foto
+// (…/object/public/fotos/<ruta>). Ya no abre nada por sí sola: sirve de
+// nombre estable de la foto. firmarFotos() la cambia por el enlace firmado
+// antes de pintar, y crudo() hace el camino de vuelta antes de guardar.
 
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { supabaseConfig } from "./config.js";
@@ -15,10 +19,9 @@ const MAX_BYTES = 5 * 1024 * 1024; // coincide con el límite de tamaño del buc
 
 // Se crea al primer uso, no al cargar el módulo: mientras `config.js` tenga
 // los placeholders "PEGA_AQUI_...", `createClient` lanzaría un error de URL
-// inválida y rompería toda la app (fotos.js lo importa firebase.js). Con esto
-// solo falla si de verdad se intenta subir/borrar una foto sin configurar.
+// inválida y rompería toda la app (fotos.js lo importa firebase.js).
 let supabase;
-function cliente() {
+export function cliente() {
   if (!supabase) supabase = createClient(urlBase(supabaseConfig.url), supabaseConfig.anonKey);
   return supabase;
 }
@@ -63,8 +66,67 @@ export async function borrarCarpeta(prefijo) {
   } catch (_) {}
 }
 
+// Ruta dentro del bucket, venga la URL guardada o la firmada
+const RUTA = new RegExp(`/object/(?:public|sign)/${BUCKET}/([^?#]+)`);
 function pathDesdeUrl(url) {
-  const marca = `/object/public/${BUCKET}/`;
-  const i = url.indexOf(marca);
-  return i === -1 ? null : decodeURIComponent(url.slice(i + marca.length));
+  const m = RUTA.exec(String(url || ""));
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+// Enlace firmado → la URL que se guarda en Firestore
+export function crudo(url) {
+  const path = pathDesdeUrl(url);
+  if (!path || !String(url).includes("/object/sign/")) return url;
+  return cliente().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+// ---- Enlaces firmados ----
+// Se guardan en el móvil (localStorage) y se reutilizan mientras les quede
+// más de un día: así la foto tiene siempre la misma dirección, la caché del
+// navegador la sirve sin volver a descargarla y abrir la app no espera a
+// nadie. Solo se piden a Supabase las que faltan, todas de una vez.
+const VIDA = 7 * 24 * 3600; // segundos
+const MARGEN = 24 * 3600 * 1000; // renovar si caduca en menos de un día
+const CLAVE = "brochi.fotos-firmadas";
+let firmadas;
+try { firmadas = new Map(JSON.parse(localStorage.getItem(CLAVE) || "[]")); }
+catch (_) { firmadas = new Map(); }
+
+function vigente(path) {
+  const f = firmadas.get(path);
+  return f && f.hasta - Date.now() > MARGEN ? f.url : null;
+}
+
+// Devuelve un Map url guardada → enlace firmado (o la misma URL si no se
+// pudo firmar, p. ej. sin red: la app sigue funcionando sin esas fotos).
+export async function firmarFotos(urls) {
+  const paths = new Map();
+  for (const u of urls) {
+    const p = pathDesdeUrl(u);
+    if (p) paths.set(u, p);
+  }
+  const faltan = [...new Set(paths.values())].filter((p) => !vigente(p));
+  if (faltan.length) {
+    try {
+      const hasta = Date.now() + VIDA * 1000;
+      for (let i = 0; i < faltan.length; i += 100) {
+        const { data, error } = await cliente().storage.from(BUCKET).createSignedUrls(faltan.slice(i, i + 100), VIDA);
+        if (error) throw error;
+        for (const x of data || []) if (x.signedUrl && !x.error) firmadas.set(x.path, { url: x.signedUrl, hasta });
+      }
+      // las caducadas que ya no se usan, fuera; y a guardar
+      for (const [p, f] of firmadas) if (f.hasta < Date.now()) firmadas.delete(p);
+      localStorage.setItem(CLAVE, JSON.stringify([...firmadas]));
+    } catch (e) {
+      console.warn("No se pudieron firmar las fotos", e);
+    }
+  }
+  const res = new Map();
+  for (const [u, p] of paths) res.set(u, firmadas.get(p)?.url || u);
+  return res;
+}
+
+export function olvidarFirmas() {
+  firmadas.clear();
+  localStorage.removeItem(CLAVE);
 }

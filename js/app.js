@@ -2,7 +2,7 @@
 // (planes y recuerdos) que se mantiene sincronizado en vivo con Firestore.
 
 import { PERSONAS, CATEGORIAS, FECHA_INICIO } from "./config.js";
-import { isConfigured, firebaseListo, supabaseListo, subscribePlanes, subscribeRecuerdos } from "./firebase.js";
+import { isConfigured, firebaseListo, supabaseListo, subscribePlanes, subscribeRecuerdos, haySesion, entrar } from "./firebase.js";
 import { resolverDesdeURL, guardarPersona, otra } from "./identidad.js";
 import {
   el,
@@ -10,6 +10,7 @@ import {
   abrirModal,
   cerrarModal,
   vibrar,
+  aviso,
   skeleton,
   fechaTS,
   fechaLegible,
@@ -55,15 +56,22 @@ function iniciar(persona) {
     store.set({ planes, cargando: false });
     quitarArranque();
     avisarCambios("planes", cambios, persona.id, acciones);
-  });
+  }, errorDatos);
   subscribeRecuerdos((recuerdos, cambios) => {
     avisarCambios("recuerdos", cambios, persona.id, acciones); // antes de recordar: compara con lo anterior
     recordarReacciones(recuerdos);
     store.set({ recuerdos });
-  });
+  }, errorDatos);
   window.addEventListener("hashchange", router);
   router();
   setTimeout(quitarArranque, 2500); // por si no hay red: no dejar la capa puesta
+}
+
+function errorDatos(err) {
+  quitarArranque();
+  aviso(err?.code === "permission-denied"
+    ? "Sin permiso para ver los datos: esta cuenta no está en las reglas de Firebase."
+    : "No se pudieron cargar los datos. Revisa la conexión.", "error");
 }
 
 // ---- Arranque ---------------------------------------------------
@@ -82,6 +90,58 @@ function quitarArranque() {
     if (vista) router();
     setTimeout(() => capa.remove(), 500);
   }, espera);
+}
+
+// ---- Pantalla de entrar -------------------------------------------
+// Correo y contraseña, una vez por móvil. Los nombres de los campos y el
+// "autocomplete" son los que espera el iPhone para ofrecer la contraseña
+// guardada en el llavero (y guardarla la primera vez).
+
+function pantallaEntrar(persona) {
+  quitarArranque();
+  limpiar(app);
+  const correo = el("input", {
+    type: "email", name: "email", autocomplete: "username", inputmode: "email",
+    autocapitalize: "off", spellcheck: "false", placeholder: "Correo", required: true,
+  });
+  const clave = el("input", {
+    type: "password", name: "password", autocomplete: "current-password",
+    placeholder: "Contraseña", required: true,
+  });
+  const boton = el("button", { type: "submit", class: "btn-persona btn-entrar" }, "Entrar");
+  const error = el("p", { class: "entrar-error", role: "alert" });
+  const form = el("form", {
+    class: "form-entrar",
+    onsubmit: async (e) => {
+      e.preventDefault();
+      error.textContent = "";
+      boton.disabled = true;
+      boton.textContent = "Entrando…";
+      try {
+        await entrar(correo.value, clave.value);
+        vibrar();
+        if (persona) iniciar(persona);
+        else pantallaQuienEres();
+      } catch (err) {
+        error.textContent = err.message || "No se pudo entrar.";
+        boton.disabled = false;
+        boton.textContent = "Entrar";
+        form.classList.remove("temblor");
+        void form.offsetWidth;
+        form.classList.add("temblor");
+        vibrar([30, 60, 30]);
+      }
+    },
+  }, correo, clave, boton, error);
+  app.append(el("div", { class: "portada-marca" },
+    el("div", { class: "portada" },
+      el("img", { class: "logo-portada", src: "icons/icon-512.png", alt: "" }),
+      el("h1", { text: "Nuestra lista" }),
+      el("p", { class: "sub", text: "Planes y recuerdos, solo para los dos." }),
+      form,
+      el("p", { class: "nota-pie", text: "🔒 Solo vosotros podéis verla. Se entra una vez en cada móvil." })
+    )
+  ));
 }
 
 // ---- Pantalla "¿Quién eres?" ------------------------------------
@@ -520,10 +580,12 @@ export { observarSalida };
 // arranque intentaría usar `TABS`/`vista` antes de tiempo y la app se
 // quedaría en blanco sin ningún aviso.
 
+// Primero se lee ?yo= (pegatina NFC) para no perderlo si toca entrar.
 if (!isConfigured()) {
   pantallaConfig();
 } else {
   const persona = resolverDesdeURL();
-  if (persona) iniciar(persona);
+  if (!(await haySesion())) pantallaEntrar(persona);
+  else if (persona) iniciar(persona);
   else pantallaQuienEres();
 }
