@@ -12,7 +12,7 @@ import { store } from "./app.js";
 import { PERSONAS } from "./config.js";
 import { el, limpiar, abrirModal, cerrarModal, aviso, mensajeError, vibrar, fechaTS } from "./ui.js";
 import { crearReto, elegirPaisDelMes, apuntarEnMes } from "./firebase.js";
-import { PAISES, bandera, datosPais } from "./paises.js";
+import { PAISES, PAISES_RULETA, bandera, datosPais, dondeHay } from "./paises.js";
 import { formRecuerdo } from "./vista-lista.js";
 import { verRecuerdo } from "./vista-recuerdos.js";
 import { verEnMapa } from "./vista-mapa.js";
@@ -438,7 +438,7 @@ const ALTO = 64; // px de cada casilla de la ruleta
 
 function abrirRuleta(reto, mes) {
   const yaUsados = usados(reto, mes);
-  const libres = PAISES.filter((p) => !yaUsados.has(p.id));
+  const libres = PAISES_RULETA.filter((p) => !yaUsados.has(p.id));
   if (!libres.length) return abrirLista(reto, mes);
 
   const tira = el("div", { class: "ruleta-tira" });
@@ -486,7 +486,7 @@ function abrirRuleta(reto, mes) {
 
   abrirModal(el("div", { class: "form pp-ruleta" },
     el("h2", { text: `🎲 ${mayus(MESES[mes])}: la ruleta` }),
-    el("p", { class: "form-sub", text: `Sale uno de los ${libres.length} países que aún no habéis hecho.` }),
+    el("p", { class: "form-sub", text: `Sale una de las ${libres.length} cocinas que hay en Bilbao o Bizkaia y aún no habéis hecho.` }),
     ventana,
     resultado,
     aceptar,
@@ -510,7 +510,7 @@ function abrirLista(reto, mes) {
         const hecho = yaUsados.has(p.id);
         const b = el("button", { type: "button", class: "pp-pais" + (hecho ? " hecho" : ""), disabled: hecho || null },
           el("span", { class: "pp-pais-bandera", text: bandera(p.id) }),
-          el("span", { class: "pp-pais-txt" }, el("strong", { text: p.nombre }), el("span", { text: hecho ? "ya está en el pasaporte" : `cocina ${p.cocina}` }))
+          el("span", { class: "pp-pais-txt" }, el("strong", { text: p.nombre }), el("span", { text: hecho ? "ya está en el pasaporte" : `cocina ${p.cocina} · ${dondeHay(p)}` }))
         );
         b.addEventListener("click", () => { vibrar(); guardarPais(reto, mes, { pais: p.id }, b); });
         lista.append(b);
