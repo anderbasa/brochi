@@ -13,7 +13,6 @@ import { abrirVisor } from "./visor.js";
 const BASE = "https://anderbasa.github.io/webapp-nfc/";
 const LS_CLAVE = "brochi.verano-clave";
 const LS_PORTADA = "brochi.verano-portada"; // miniatura elegida como portada (este móvil)
-const LS_PW = "brochi.verano-pw"; // para abrir la web real sin teclearla
 
 const te = new TextEncoder();
 const td = new TextDecoder();
@@ -159,13 +158,7 @@ async function desbloquear(contrasena) {
   }
   if (!hallada) return false;
   clave = hallada.k;
-  if (contrasena != null) {
-    try {
-      localStorage.setItem(LS_PW, contrasena.replace(/\s+/g, "").toLowerCase());
-    } catch {
-      /* sin localStorage */
-    }
-  }
+
   try {
     localStorage.setItem(LS_CLAVE, aB64(hallada.cruda));
   } catch {
@@ -212,7 +205,7 @@ async function ponerPortada(marco) {
     } catch {
       /* sin localStorage */
     }
-    ruta = ruta || d.albums.paellas?.cover || Object.values(d.albums).find((a) => a.cover)?.cover;
+    ruta = ruta || d.albums.elantxobe?.cover || Object.values(d.albums).find((a) => a.cover)?.cover;
     if (!ruta) return;
     const url = await blobUrl(ruta, "image/webp");
     if (marco.isConnected) marco.replaceWith(el("img", { src: url, alt: "", loading: "lazy" }));
@@ -315,14 +308,17 @@ function pintarClave(error) {
 
 // ---- Inicio: los álbumes ----
 
+// La web real acepta la clave ya derivada (#k=...), la misma que guarda Brochi:
+// así entra directo, sin contraseña, y la contraseña no se guarda en claro.
 function enlaceWeb() {
-  let pw = "";
+  let k = "";
   try {
-    pw = localStorage.getItem(LS_PW) || "";
+    k = localStorage.getItem(LS_CLAVE) || "";
+    localStorage.removeItem("brochi.verano-pw"); // restos de una versión anterior
   } catch {
     /* sin localStorage */
   }
-  return el("a", { class: "btn-plano vr-web", href: BASE + (pw ? `#p=${encodeURIComponent(pw)}` : ""), target: "_blank", rel: "noopener" },
+  return el("a", { class: "btn-plano vr-web", href: BASE + (k ? `#k=${encodeURIComponent(k)}` : ""), target: "_blank", rel: "noopener" },
     "Abrir la web del verano ↗");
 }
 

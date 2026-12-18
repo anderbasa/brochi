@@ -90,7 +90,7 @@ export function renderRecuerdos(cont) {
             );
             menuContextual(tarjeta, () => opcionesRecuerdo(r, tarjeta));
             return tarjeta;
-          }), filtrados)
+          }))
         )
       );
     }
@@ -109,13 +109,12 @@ export function renderRecuerdos(cont) {
   observarSalida(cont, off);
 }
 
-// Mete la tarjeta del verano en la cuadrícula, justo antes del recuerdo
-// "Lekeitio" (o al final si no existe). Con una búsqueda activa no sale.
-function conVerano(tarjetas, recuerdos) {
+// La tarjeta del verano va la última de la cuadrícula: es lo primero que
+// hicisteis (los recuerdos se ordenan del más nuevo al más antiguo). Con una
+// búsqueda activa no sale.
+function conVerano(tarjetas) {
   if (busqueda.trim()) return tarjetas;
-  const pos = recuerdos.findIndex((r) => /lekeitio/i.test(r.titulo));
-  const idx = pos < 0 ? tarjetas.length : pos;
-  return [...tarjetas.slice(0, idx), tarjetaVerano(idx), ...tarjetas.slice(idx)];
+  return [...tarjetas, tarjetaVerano(tarjetas.length)];
 }
 
 function coincideBusqueda(r, texto) {
