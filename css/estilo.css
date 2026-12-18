@@ -1380,8 +1380,8 @@ html.pp-tapado #app { visibility: hidden; }
 .vr-viaje { display: flex; flex-direction: column; text-align: left; padding: 0; overflow: hidden; cursor: pointer; font: inherit; color: var(--tinta);
   background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); box-shadow: var(--sombra); transition: transform .45s var(--muelle); }
 .vr-viaje:active { transform: scale(.97); transition-duration: .12s; }
-.vr-portada { display: block; aspect-ratio: 4 / 3; background: var(--chip-bg); }
-.vr-portada img, .vr-celda img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vr-portada { display: block; position: relative; overflow: hidden; aspect-ratio: 4 / 3; background: var(--chip-bg); }
+.vr-portada img, .vr-celda img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .vr-vacia { display: grid; place-items: center; height: 100%; font-size: 28px; }
 .vr-viaje-txt { display: flex; flex-direction: column; gap: 1px; padding: 9px 11px 11px; }
 .vr-viaje-txt strong { font-family: "Fraunces", serif; font-size: 15.5px; line-height: 1.2; }
