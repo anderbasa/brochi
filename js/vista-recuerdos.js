@@ -16,6 +16,7 @@ import { campoUbicacion, elegirUbicacion } from "./selector-mapa.js";
 import { miniMapa, PIN_SVG } from "./mapa-comun.js";
 import { verEnMapa } from "./vista-mapa.js";
 import { albumReto } from "./pasaporte.js";
+import { tarjetaVerano } from "./verano.js";
 import {
   el,
   limpiar,
@@ -63,6 +64,7 @@ export function renderRecuerdos(cont) {
     // el álbum del reto, arriba (si hay pasaporte)
     const album = albumReto();
     if (album) cont.append(album);
+    cont.append(tarjetaVerano());
 
     if (store.recuerdos.length > 3) {
       cont.append(campoBusqueda(pintar));

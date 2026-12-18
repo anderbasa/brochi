@@ -10,7 +10,7 @@ import { el } from "./ui.js";
 
 const CURVA = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 
-export function abrirVisor(fotos, inicio = 0, { titulo = "", origen = null } = {}) {
+export function abrirVisor(fotos, inicio = 0, { titulo = "", origen = null, mejorar = null } = {}) {
   if (!fotos || !fotos.length) return;
   let actual = Math.min(Math.max(0, inicio), fotos.length - 1);
 
@@ -37,6 +37,19 @@ export function abrirVisor(fotos, inicio = 0, { titulo = "", origen = null } = {
   document.body.append(capa);
   pista.scrollLeft = actual * pista.clientWidth;
   pintarContador();
+
+  // Si se pasa `mejorar(i)`, las fotos de `fotos` son provisionales (miniaturas)
+  // y la versión buena se pide solo para la foto actual y sus vecinas.
+  const mejoradas = new Set();
+  function pedirMejores() {
+    if (!mejorar) return;
+    for (const i of [actual - 1, actual, actual + 1]) {
+      if (!slides[i] || mejoradas.has(i)) continue;
+      mejoradas.add(i);
+      Promise.resolve(mejorar(i)).then((u) => { if (u) slides[i].img.src = u; }).catch(() => mejoradas.delete(i));
+    }
+  }
+  pedirMejores();
 
   // ---- utilidades de zoom ----
   const transicion = (s, on) => { s.img.style.transition = on ? `transform .32s ${CURVA}` : "none"; };
@@ -72,6 +85,7 @@ export function abrirVisor(fotos, inicio = 0, { titulo = "", origen = null } = {
         resetear(slides[actual]);
         actual = i;
         pintarContador();
+        pedirMejores();
       }
     }, 80);
   }, { passive: true });

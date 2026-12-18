@@ -2,7 +2,7 @@
 // las librerías de fuera (Firebase, Supabase, Leaflet, fuentes) y las fotos.
 // Los datos (Firestore) no pasan por aquí: Firestore guarda su propia copia
 // en el móvil (ver firebase.js).
-const CACHE = "brochi-v17";
+const CACHE = "brochi-v18";
 const FOTOS = "brochi-fotos"; // aparte: no se borra al publicar otra versión
 const LIBRERIAS = ["www.gstatic.com", "cdn.jsdelivr.net", "unpkg.com", "cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com"];
 // Ojo: si un archivo de esta lista no existe, addAll() falla y el service
@@ -20,6 +20,7 @@ const ASSETS = [
   "./js/pasaporte.js",
   "./js/resumen-anual.js",
   "./js/selector-mapa.js",
+  "./js/verano.js",
   "./js/visor.js",
   "./js/config.js",
   "./js/firebase.js",
@@ -68,6 +69,30 @@ self.addEventListener("fetch", (e) => {
         const resp = await fetch(request.url, { mode: "cors", credentials: "omit" });
         if (resp.ok) c.put(clave, resp.clone());
         return resp;
+      })
+    );
+    return;
+  }
+
+  // Álbum del verano (otra web nuestra, ya cifrada): los ficheros b/xxxx.bin
+  // llevan nombre por contenido, así que se guardan para siempre; los datos
+  // (catálogo, puerta) se sirven del móvil y se refrescan por detrás.
+  if (url.hostname === "anderbasa.github.io" && url.pathname.startsWith("/webapp-nfc/")) {
+    const esFoto = /\/b\/[0-9a-f]+\.(bin|vid)$/.test(url.pathname);
+    if (url.pathname.endsWith(".vid")) return;
+    e.respondWith(
+      caches.open(FOTOS).then(async (c) => {
+        const guardada = await c.match(url.href);
+        if (esFoto && guardada) return guardada;
+        const deRed = fetch(url.href, { mode: "cors", credentials: "omit" }).then((resp) => {
+          if (resp.ok) c.put(url.href, resp.clone());
+          return resp;
+        });
+        if (guardada) {
+          e.waitUntil(deRed.catch(() => {}));
+          return guardada;
+        }
+        return deRed;
       })
     );
     return;
