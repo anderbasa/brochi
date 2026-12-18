@@ -1344,11 +1344,6 @@ html.pp-tapado #app { visibility: hidden; }
 }
 
 /* ---- Resumen del verano (js/verano.js) ---- */
-.album-verano { margin-top: -4px; }
-.av-sol {
-  flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 22px;
-  background: color-mix(in srgb, var(--terracota) 14%, var(--papel));
-}
 .vr-cargando { text-align: center; color: var(--tinta-suave); padding: 60px 0; }
 .vr-form { display: flex; flex-direction: column; gap: 12px; padding-top: 24px; }
 .vr-clave {
@@ -1358,24 +1353,6 @@ html.pp-tapado #app { visibility: hidden; }
 .vr-clave:focus { outline: 2px solid color-mix(in srgb, var(--terracota) 45%, transparent); }
 .vr-error { margin: 0; min-height: 1.2em; color: #b3402a; font-weight: 600; font-size: 14px; }
 .vr-atras { border: 0; background: none; padding: 4px 0 10px; font: inherit; font-weight: 700; color: var(--terracota-oscuro); cursor: pointer; }
-.vr-cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 0 18px; }
-.vr-cifra { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 6px; text-align: center;
-  background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); box-shadow: var(--sombra); }
-.vr-cifra b { font-family: "Fraunces", serif; font-size: 30px; line-height: 1; color: var(--terracota); }
-.vr-cifra span { font-size: 12px; color: var(--tinta-suave); }
-.vr-destacados { list-style: none; margin: 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.vr-destacados li { display: flex; align-items: center; gap: 12px; padding: 11px 14px;
-  background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); }
-.vr-destacados li > span:last-child { display: flex; flex-direction: column; min-width: 0; }
-.vr-destacados small { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-suave); }
-.vr-destacados strong { font-family: "Fraunces", serif; font-size: 17px; line-height: 1.25; }
-.vr-destacados em { font-size: 13px; font-style: normal; color: var(--tinta-suave); }
-.vr-ico { font-size: 24px; flex: none; }
-.vr-frase { margin: 0 0 22px; padding: 16px 18px; border-radius: var(--radio); background: color-mix(in srgb, var(--terracota) 9%, var(--papel));
-  border-left: 4px solid var(--terracota); }
-.vr-frase p { margin: 0 0 6px; font-family: "Fraunces", serif; font-style: italic; font-size: 18px; line-height: 1.4; }
-.vr-frase cite { font-size: 13px; font-style: normal; color: var(--tinta-suave); }
-.vr-sub { margin: 4px 0 10px; }
 .vr-viajes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .vr-viaje { display: flex; flex-direction: column; text-align: left; padding: 0; overflow: hidden; cursor: pointer; font: inherit; color: var(--tinta);
   background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); box-shadow: var(--sombra); transition: transform .45s var(--muelle); }
@@ -1386,6 +1363,8 @@ html.pp-tapado #app { visibility: hidden; }
 .vr-viaje-txt { display: flex; flex-direction: column; gap: 1px; padding: 9px 11px 11px; }
 .vr-viaje-txt strong { font-family: "Fraunces", serif; font-size: 15.5px; line-height: 1.2; }
 .vr-viaje-txt span { font-size: 12.5px; color: var(--tinta-suave); }
+.vr-pie { display: flex; justify-content: center; margin-top: 22px; }
+.vr-web { text-decoration: none; display: inline-block; padding: 11px 18px; border: 1.5px solid color-mix(in srgb, var(--terracota) 55%, transparent); border-radius: 999px; color: var(--terracota-oscuro); font-weight: 700; }
 .vr-firma { margin: 26px 0 0; text-align: center; font-family: "Fraunces", serif; font-style: italic; color: var(--tinta-suave); }
 .vr-cuenta { margin: 0 0 14px; font-size: 13.5px; color: var(--tinta-suave); }
 .vr-rejilla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }

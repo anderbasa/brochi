@@ -64,7 +64,6 @@ export function renderRecuerdos(cont) {
     // el álbum del reto, arriba (si hay pasaporte)
     const album = albumReto();
     if (album) cont.append(album);
-    cont.append(tarjetaVerano());
 
     if (store.recuerdos.length > 3) {
       cont.append(campoBusqueda(pintar));
@@ -76,7 +75,7 @@ export function renderRecuerdos(cont) {
     } else {
       cont.append(
         el("div", { class: "grid-recuerdos" },
-          ...filtrados.map((r, i) => {
+          ...conVerano(filtrados.map((r, i) => {
             const nuevo = conocidos && !conocidos.has(r.id);
             const tarjeta = el("button", { class: "cr" + (nuevo ? " nuevo" : ""), style: `--i:${i}`, onclick: () => detalle(r.id) },
               r.fotos && r.fotos[0]
@@ -91,7 +90,7 @@ export function renderRecuerdos(cont) {
             );
             menuContextual(tarjeta, () => opcionesRecuerdo(r, tarjeta));
             return tarjeta;
-          })
+          }), filtrados)
         )
       );
     }
@@ -108,6 +107,15 @@ export function renderRecuerdos(cont) {
   pintar();
   const off = store.onChange(pintar);
   observarSalida(cont, off);
+}
+
+// Mete la tarjeta del verano en la cuadrícula, justo antes del recuerdo
+// "Lekeitio" (o al final si no existe). Con una búsqueda activa no sale.
+function conVerano(tarjetas, recuerdos) {
+  if (busqueda.trim()) return tarjetas;
+  const pos = recuerdos.findIndex((r) => /lekeitio/i.test(r.titulo));
+  const idx = pos < 0 ? tarjetas.length : pos;
+  return [...tarjetas.slice(0, idx), tarjetaVerano(idx), ...tarjetas.slice(idx)];
 }
 
 function coincideBusqueda(r, texto) {

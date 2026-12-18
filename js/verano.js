@@ -7,12 +7,13 @@
 // no está en el código (este repo es público): se escribe una vez y se
 // recuerda la clave derivada en este móvil (localStorage).
 
-import { el, limpiar, aviso, abrirModal } from "./ui.js";
+import { el, limpiar, aviso, abrirModal, menuContextual } from "./ui.js";
 import { abrirVisor } from "./visor.js";
 
 const BASE = "https://anderbasa.github.io/webapp-nfc/";
 const LS_CLAVE = "brochi.verano-clave";
-const ANIO = 2026;
+const LS_PORTADA = "brochi.verano-portada"; // miniatura elegida como portada (este móvil)
+const LS_PW = "brochi.verano-pw"; // para abrir la web real sin teclearla
 
 const te = new TextEncoder();
 const td = new TextDecoder();
@@ -158,6 +159,13 @@ async function desbloquear(contrasena) {
   }
   if (!hallada) return false;
   clave = hallada.k;
+  if (contrasena != null) {
+    try {
+      localStorage.setItem(LS_PW, contrasena.replace(/\s+/g, "").toLowerCase());
+    } catch {
+      /* sin localStorage */
+    }
+  }
   try {
     localStorage.setItem(LS_CLAVE, aB64(hallada.cruda));
   } catch {
@@ -167,69 +175,6 @@ async function desbloquear(contrasena) {
   return true;
 }
 
-// ---------------------------------------------------------------------------
-// Estadísticas del resumen (mismo cálculo que resumen.js de la web del verano)
-// ---------------------------------------------------------------------------
-
-const MESES_EU = {
-  urtarrilak: 1, otsailak: 2, martxoak: 3, apirilak: 4, maiatzak: 5, ekainak: 6,
-  uztailak: 7, abuztuak: 8, abustuak: 8, irailak: 9, urriak: 10, azaroak: 11, abenduak: 12,
-};
-
-function rangoFecha(fecha) {
-  if (!fecha) return null;
-  const cruce = fecha.match(/^Uzt-Abst\s+(\d{1,2})-(\d{1,2})$/i);
-  if (cruce) return { ini: new Date(ANIO, 6, +cruce[1]), fin: new Date(ANIO, 7, +cruce[2]) };
-  const m = fecha.match(/^([A-Za-zÀ-ÿ]+)\s+(\d{1,2})(?:-(\d{1,2}))?$/);
-  if (!m) return null;
-  const mes = MESES_EU[m[1].toLowerCase()];
-  if (!mes) return null;
-  const ini = new Date(ANIO, mes - 1, +m[2]);
-  return { ini, fin: m[3] ? new Date(ANIO, mes - 1, +m[3]) : ini };
-}
-
-function estadisticas({ albums, paises }) {
-  let fotos = 0, notas = 0, minF = null, maxF = null, top = null, menos = null;
-  const porDia = {};
-  const linea = [];
-  const conNota = [];
-  for (const p of paises) {
-    if (p.nota && p.nota.trim()) { notas++; conNota.push(p); }
-    const r = rangoFecha(p.fecha);
-    if (r) {
-      if (!minF || r.ini < minF) minF = r.ini;
-      if (!maxF || r.fin > maxF) maxF = r.fin;
-      linea.push({ p, ...r });
-    }
-  }
-  linea.sort((a, b) => a.ini - b.ini);
-  let hueco = null;
-  for (let i = 1; i < linea.length; i++) {
-    const dias = Math.round((linea[i].ini - linea[i - 1].fin) / 86400000);
-    if (dias > 0 && (!hueco || dias > hueco.dias)) hueco = { dias, de: linea[i - 1].p, a: linea[i].p };
-  }
-  const buscar = (id) => paises.find((c) => c.id === id);
-  for (const [id, al] of Object.entries(albums)) {
-    const n = al.count || 0;
-    fotos += n;
-    if (n > 0) {
-      if (!top || n > top.n) top = { n, p: buscar(id) };
-      if (!menos || n < menos.n) menos = { n, p: buscar(id) };
-    }
-    for (const e of al.entries || []) {
-      if (e.type === "video" || !e.date) continue;
-      const k = e.date.slice(0, 10);
-      porDia[k] = (porDia[k] || 0) + 1;
-    }
-  }
-  let dia = null;
-  for (const [k, n] of Object.entries(porDia)) if (!dia || n > dia.n) dia = { fecha: new Date(k), n };
-  const frase = conNota.length ? conNota[Math.floor(Math.random() * conNota.length)] : null;
-  const dias = minF && maxF ? Math.round((maxF - minF) / 86400000) + 1 : null;
-  return { fotos, notas, minF, maxF, dias, top, menos, dia, hueco, frase, viajes: paises.length };
-}
-
-const fechaCorta = (d) => new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long" }).format(d);
 const plural = (n, s, p = s + "s") => `${n} ${n === 1 ? s : p}`;
 
 // ---------------------------------------------------------------------------
@@ -240,15 +185,40 @@ let capa = null;
 let cuerpo = null;
 let alPulsarEsc = null;
 
-export function tarjetaVerano() {
-  return el("button", { type: "button", class: "album-reto album-verano", onclick: () => abrirVerano() },
-    el("span", { class: "av-sol", "aria-hidden": "true", text: "☀️" }),
-    el("span", { class: "ar-txt" },
-      el("strong", { text: "Resumen del verano" }),
-      el("span", { text: "UDA 2026 · las fotos y las cifras" })
-    ),
-    el("span", { class: "tr-flecha", "aria-hidden": "true", text: "›" })
+// Tarjeta con aspecto de recuerdo para la cuadrícula de Recuerdos. La foto
+// se descifra por detrás (si este móvil ya tiene la clave); mientras tanto,
+// o si aún no se ha entrado, sale un sol.
+export function tarjetaVerano(i = 0) {
+  const marco = el("div", { class: "sin-foto", text: "☀️" });
+  const tarjeta = el("button", { type: "button", class: "cr cr-verano", style: `--i:${i}`, onclick: () => abrirVerano() },
+    marco,
+    el("div", { class: "cr-txt" },
+      el("strong", { text: "Verano 2026" }),
+      el("span", { text: "UDA · Ahaztezina" }),
+      el("span", { class: "cr-lugar", text: "🌊 Las fotos del grupo" })
+    )
   );
+  ponerPortada(marco);
+  return tarjeta;
+}
+
+async function ponerPortada(marco) {
+  try {
+    if (!clave && !(await desbloquear(null))) return;
+    const d = await cargarDatos();
+    let ruta = null;
+    try {
+      ruta = localStorage.getItem(LS_PORTADA);
+    } catch {
+      /* sin localStorage */
+    }
+    ruta = ruta || d.albums.paellas?.cover || Object.values(d.albums).find((a) => a.cover)?.cover;
+    if (!ruta) return;
+    const url = await blobUrl(ruta, "image/webp");
+    if (marco.isConnected) marco.replaceWith(el("img", { src: url, alt: "", loading: "lazy" }));
+  } catch {
+    /* sin red o sin clave: se queda el sol */
+  }
 }
 
 export async function abrirVerano() {
@@ -343,11 +313,21 @@ function pintarClave(error) {
   input.focus();
 }
 
-// ---- Inicio: cifras + álbumes ----
+// ---- Inicio: los álbumes ----
+
+function enlaceWeb() {
+  let pw = "";
+  try {
+    pw = localStorage.getItem(LS_PW) || "";
+  } catch {
+    /* sin localStorage */
+  }
+  return el("a", { class: "btn-plano vr-web", href: BASE + (pw ? `#p=${encodeURIComponent(pw)}` : ""), target: "_blank", rel: "noopener" },
+    "Abrir la web del verano ↗");
+}
 
 function pintarInicio() {
   capa.scrollTop = 0;
-  const s = estadisticas(datos);
   const tarjetas = datos.paises.map((p) => {
     const al = datos.albums[p.id];
     const n = al?.count || 0;
@@ -362,43 +342,15 @@ function pintarInicio() {
     );
   });
 
-  const filas = [];
-  if (s.top?.p) filas.push(["🏆", "El más fotografiado", `${s.top.p.bandera || ""} ${s.top.p.nombre}`.trim(), `${s.top.n} fotos`]);
-  if (s.dia) filas.push(["🔥", "El día más intenso", fechaCorta(s.dia.fecha), `${s.dia.n} fotos`]);
-  if (s.menos?.p && s.menos.p !== s.top?.p) filas.push(["🤏", "El más discreto", `${s.menos.p.bandera || ""} ${s.menos.p.nombre}`.trim(), `${s.menos.n} fotos`]);
-  if (s.hueco) filas.push(["😴", "El hueco más largo", `${plural(s.hueco.dias, "día")} entre ${s.hueco.de.nombre} y ${s.hueco.a.nombre}`, "se os echaba de menos"]);
-
   limpiar(cuerpo).append(
     el("p", { class: "pp-eti", text: "UDA 2026 · Ahaztezina" }),
-    el("h2", { class: "pp-titulo", text: "El verano en cifras" }),
-    s.minF && s.maxF
-      ? el("p", { class: "pp-lema", text: `Del ${fechaCorta(s.minF)} al ${fechaCorta(s.maxF)} · ${plural(s.dias, "día")} de aventuras` })
-      : null,
-    el("div", { class: "vr-cifras" },
-      cifra(s.fotos, "fotos"), cifra(s.viajes, "planes"), cifra(s.notas, "recuerdos anotados")
-    ),
-    filas.length
-      ? el("ul", { class: "vr-destacados" },
-          ...filas.map(([ico, eti, valor, extra]) =>
-            el("li", {}, el("span", { class: "vr-ico", text: ico }),
-              el("span", {}, el("small", { text: eti }), el("strong", { text: valor }), el("em", { text: extra }))
-            ))
-        )
-      : null,
-    s.frase
-      ? el("blockquote", { class: "vr-frase" },
-          el("p", { text: `“${s.frase.nota}”` }),
-          el("cite", { text: `— ${s.frase.nombre} ${s.frase.bandera || ""}`.trim() })
-        )
-      : null,
-    el("h3", { class: "vr-sub", text: "Los álbumes" }),
+    el("h2", { class: "pp-titulo", text: "Los álbumes del verano" }),
     el("div", { class: "vr-viajes" }, ...tarjetas),
+    el("div", { class: "vr-pie" }, enlaceWeb()),
     el("p", { class: "vr-firma", text: "Ahaztezina — ez zaitut ahaztuko." })
   );
   hidratar(cuerpo);
 }
-
-const cifra = (n, texto) => el("div", { class: "vr-cifra" }, el("b", { text: String(n) }), el("span", { text: texto }));
 
 // ---- Un álbum ----
 
@@ -417,7 +369,18 @@ function pintarAlbum(p) {
     k++;
     const i = k;
     const img = el("img", { "data-enc": e.thumb, alt: e.caption || `Foto ${i + 1} de ${p.nombre}`, decoding: "async" });
-    return el("button", { type: "button", class: "vr-celda", "aria-label": `Ampliar foto ${i + 1}`, onclick: () => abrirFoto(fotos, i, img, p) }, img);
+    const celda = el("button", { type: "button", class: "vr-celda", "aria-label": `Ampliar foto ${i + 1}`, onclick: () => abrirFoto(fotos, i, img, p) }, img);
+    menuContextual(celda, () => [
+      { texto: "Usar de portada del verano", icono: "⭐", accion: () => {
+        try {
+          localStorage.setItem(LS_PORTADA, e.thumb);
+          aviso("Portada del verano cambiada ⭐");
+        } catch {
+          aviso("No se pudo guardar la portada", "error");
+        }
+      } },
+    ]);
+    return celda;
   });
 
   limpiar(cuerpo).append(
@@ -425,7 +388,7 @@ function pintarAlbum(p) {
     el("p", { class: "pp-eti", text: p.fecha || "" }),
     el("h2", { class: "pp-titulo", text: `${p.bandera || ""} ${p.nombre}`.trim() }),
     p.nota ? el("p", { class: "pp-lema", text: p.nota }) : null,
-    el("p", { class: "vr-cuenta", text: plural(fotos.length, "foto") + (al.entries.length > fotos.length ? ` · ${plural(al.entries.length - fotos.length, "vídeo")}` : "") }),
+    el("p", { class: "vr-cuenta", text: "Mantén pulsada una foto para usarla de portada · " + plural(fotos.length, "foto") + (al.entries.length > fotos.length ? ` · ${plural(al.entries.length - fotos.length, "vídeo")}` : "") }),
     fotos.length || al.entries.length
       ? el("div", { class: "vr-rejilla" }, ...celdas)
       : el("p", { class: "sub", text: "Todavía no hay fotos aquí." })
